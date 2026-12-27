@@ -92,6 +92,13 @@ class ScreensTest {
         on(); sim!!.engineOn = true; sim!!.confirmed = emptyList(); sim!!.pending = emptyList(); sim!!.permanent = emptyList(); runBlocking { e.fullScan() }
         ui.setContent { Root(e, Screen.Diag) }; ui.onNodeWithText("Motor sin fallas").assertExists(); ui.onNodeWithText("Airbag").assertExists(); assertEquals(2, ui.onAllNodesWithText("No revisado").fetchSemanticsNodes().size); shot("42-solo-motor")
     }
+    @Test fun homeTellsHowTheCarIs() {
+        val c = Car("1", vin = "VR7ACYHZSMY000000", plate = "ABCD12", km = 48200).identified(); val now = System.currentTimeMillis()
+        val g = Engine(ctx); g.set { it.copy(target = Target.Bt("00:11:22:33:44:55", "OBDII")) }
+        g.editCar { c.copy(scans = listOf(ScanRecord(now, listOf("P0420"), "Escaneo completo", "", false)), maintenance = listOf(Maintenance("a", "Aceite y filtro", 10000, 12, 39000, now))) }
+        ui.setContent { Root(g) }; ui.onNodeWithText("Citroën C5 Aircross 2021").assertExists(); ui.onNodeWithText("1 falla").assertExists(); ui.onNodeWithText("92 % usado").assertExists(); ui.onNodeWithText("Usar otro adaptador").assertExists(); shot("43-portada")
+        g.set { it.copy(theme = "dia") }; ui.waitForIdle(); shot("44-portada-dia"); g.set { it.copy(theme = "grafito", target = null) }
+    }
     @Test fun vinNeverLandsOnAnotherMake() {
         val g = Engine(ctx); g.addCar(); g.editCar { it.copy(make = "Citroën", model = "C5 Aircross") }
         val h = withVin("3N1CC1AD0CK000000"); assertEquals(2, h.garage.value.cars.size); assertEquals("", h.garage.value.cars[0].vin); until("tiida") { h.car.value?.title == "Nissan Tiida 2012" }; h.disconnect()

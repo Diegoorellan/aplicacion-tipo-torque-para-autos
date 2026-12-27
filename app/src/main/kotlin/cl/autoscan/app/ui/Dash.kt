@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cl.autoscan.app.*
+import cl.autoscan.app.Target
 import cl.autoscan.core.Pids
 
 fun available(id: Int, s: Set<Int>) = id >= Pids.VOLT || id in s
@@ -23,9 +24,38 @@ fun available(id: Int, s: Set<Int>) = id >= Pids.VOLT || id in s
     val k = LocalLook.current; val l by e.link.collectAsState(); val car by e.car.collectAsState()
     val (t, c) = when (val x = l) { Link.Off -> "Sin conexión. Toca para conectar" to k.soft; is Link.Connecting -> x.step to k.warn; is Link.On -> (if (x.demo) "DEMO: datos simulados" else "Conectado") to (if (x.demo) k.warn else k.ok)
         is Link.Retrying -> "Reconectando, intento ${x.n} de 5" to k.warn; is Link.Failed -> "No conectó. Toca para ver por qué" to k.bad }
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Abrir conexión", onClick = onOpen).padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text(car?.title ?: "AutoScan Pro", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(t, style = MaterialTheme.typography.bodySmall, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        if (l is Link.Connecting || l is Link.Retrying) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp) else Icon(Ic.link, null, tint = c)
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Abrir conexión", onClick = onOpen).padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(car?.title ?: "AutoScan Pro", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis); Spacer(Modifier.width(10.dp))
+        Row(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.copy(alpha = .14f)).padding(12.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c)); Spacer(Modifier.width(7.dp)); Text(t, style = MaterialTheme.typography.labelMedium, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+/** Portada sin conexión: cómo quedó el auto la última vez y un solo botón para partir. */
+@Composable fun Home(e: Engine, go: (Screen) -> Unit) {
+    val car by e.car.collectAsState(); val s by e.settings.collectAsState(); val l by e.link.collectAsState(); val k = LocalLook.current; val c = car; val x = l; val saved = s.target?.takeIf { it !is Target.Demo }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 18.dp, 16.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column { Text(c?.title ?: "AutoScan Pro", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge.copy(fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(39f, androidx.compose.ui.unit.TextUnitType.Sp)))
+            Soft(c?.let { listOf(it.plate, it.engine, if (it.km > 0) "${fmt(it.km.toDouble(), 0)} km" else "").filter { t -> t.isNotBlank() }.joinToString(", ") }.orEmpty().ifBlank { "Diagnóstico y sensores de tu auto" }) }
+        Column(Modifier.fillMaxWidth().clip(Round).background(k.panel).padding(18.dp)) {
+            val busy = x as? Link.Connecting
+            Revs(null, s.rpm, scale = false, sweep = busy != null); Spacer(Modifier.height(18.dp))
+            Text(if (busy != null) busy.step else if (x is Link.Failed) "No se pudo conectar" else "Sin conexión", style = MaterialTheme.typography.titleLarge, color = if (x is Link.Failed) k.bad else k.ink)
+            Soft(if (busy != null) "Mantén el contacto puesto." else if (x is Link.Failed) x.why else if (saved != null) "Pon el contacto. Se usará ${saved.label}." else "Enchufa el adaptador al conector OBD2 y pon el contacto."); Spacer(Modifier.height(14.dp))
+            if (busy != null) Second("Cancelar", Modifier.fillMaxWidth()) { e.disconnect() }
+            else { Main("Conectar el auto", Modifier.fillMaxWidth(), Ic.link) { if (saved != null) e.connect(saved) else go(Screen.Connect) }
+                if (saved != null) TextButton({ go(Screen.Connect) }, Modifier.fillMaxWidth()) { Text("Usar otro adaptador") } }
+        }
+        val now = System.currentTimeMillis(); val scan = c?.scans?.firstOrNull { !it.demo }; val due = c?.maintenance?.maxByOrNull { it.used(c.km, now) }
+        Table {
+            if (c != null) {
+                val n = scan?.systems?.values?.sumOf { it.size } ?: 0; val cut = scan?.action == Engine.INCOMPLETE
+                Go(Ic.engine, "Último escaneo", scan?.let { date(it.date) } ?: "Aún no hay ninguno", when { scan == null -> ""; n > 0 -> faults(n); cut -> "Incompleto"; scan.systems.size == 1 -> "Motor sin fallas"; else -> "Sin fallas" }, when { scan == null -> k.soft; n > 0 -> k.bad; cut -> k.warn; else -> k.ok }) { go(Screen.Diag) }
+                due?.let { m -> val u = m.used(c.km, now); Go(Ic.timer, m.name, "Mantención más próxima", if (u >= 1) "Vencida" else "${(u * 100).toInt()} % usado", if (u >= 1) k.bad else if (u >= .85) k.warn else k.soft) { go(Screen.Car) } }
+            }
+            Go(Ic.search, "Buscar un código", "Qué significa y qué revisar, sin internet") { go(Screen.Codes) }
+            if (x !is Link.Connecting) Go(Ic.play, "Probar en modo demo", "Un auto simulado, sin adaptador") { e.connect(Target.Demo) }
+        }
     }
 }
 
@@ -35,26 +65,27 @@ fun available(id: Int, s: Set<Int>) = id >= Pids.VOLT || id in s
     LaunchedEffect(s.tiles, s.view) { if (s.view != 1) e.watched = s.tiles.toSet() }
     val tiles = s.tiles.filter { sup.isEmpty() || available(it, sup) }
     val table: @Composable () -> Unit = {
-        if (on) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Text("${tiles.size} sensores, $rate lecturas/s", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = k.soft); Text("Mín / Máx", Modifier.width(76.dp), style = MaterialTheme.typography.labelSmall, color = k.soft); Text("Actual", Modifier.width(96.dp), style = MaterialTheme.typography.labelSmall, color = k.soft, textAlign = androidx.compose.ui.text.style.TextAlign.End) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Sensores", style = MaterialTheme.typography.titleLarge); Text(if (on) "$rate lecturas/s" else "", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = k.soft); TextButton({ go(Screen.Tiles) }) { Text("Elegir sensores") } }
         Table { tiles.forEach { id -> Pids[id]?.let { p -> val h = remember(v) { e.history(id) }; val warn = id == 0x05 && (v[id] ?: 0.0) >= s.coolant
-            Line({ go(Screen.Chart(id)) }) { Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (h.isEmpty()) "" else "${fmt(h.min().toDouble(), p.decimals)} / ${fmt(h.max().toDouble(), p.decimals)}", Modifier.width(76.dp), style = digits(14), color = k.soft, maxLines = 1)
-                Row(Modifier.width(96.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) { Text(v[id]?.let { fmt(it, p.decimals) } ?: "–", style = digits(24), color = if (warn) k.bad else k.ink, maxLines = 1); Text(" " + p.unit, Modifier.padding(bottom = 2.dp), style = MaterialTheme.typography.labelSmall, color = k.soft, maxLines = 1) } } } } }
-        TextButton({ go(Screen.Tiles) }) { Text("Elegir sensores") }
+            Line({ go(Screen.Chart(id)) }) {
+                Column(Modifier.weight(1f)) { Text(if (p.name.length <= 24) p.name else p.short, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (h.isEmpty()) "Sin lecturas" else "Mín ${fmt(h.min().toDouble(), p.decimals)}   Máx ${fmt(h.max().toDouble(), p.decimals)}", style = MaterialTheme.typography.labelSmall, color = k.soft, maxLines = 1) }
+                Spark(h.takeLast(60), if (warn) k.bad else k.needle, Modifier.width(48.dp).height(24.dp))
+                Row(Modifier.width(92.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) { Text(v[id]?.let { fmt(it, p.decimals) } ?: "–", style = digits(28), color = if (warn) k.bad else k.ink, maxLines = 1); Text(" " + p.unit, Modifier.padding(bottom = 3.dp), style = MaterialTheme.typography.labelSmall, color = k.soft, maxLines = 1) } } } } }
     }
     val clock: @Composable () -> Unit = { tiles.take(6).chunked(2).forEach { r -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         r.forEach { id -> Pids[id]?.let { p -> Tile(p, v[id], remember(v) { e.history(id).takeLast(80) }, Modifier.weight(1f), warn = id == 0x05 && (v[id] ?: 0.0) >= s.coolant) { go(Screen.Chart(id)) } } }
         if (r.size == 1) Spacer(Modifier.weight(1f)) } } }
-    val tabs: @Composable () -> Unit = { SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) { listOf("Datos", "Gráficos", "Reloj").forEachIndexed { i, t -> SegmentedButton(s.view == i, { e.set { it.copy(view = i) } }, SegmentedButtonDefaults.itemShape(i, 3, RoundedCornerShape(6.dp)), icon = {}) { Text(t) } } } }
+    val tabs: @Composable () -> Unit = { SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) { listOf("Datos", "Gráficos", "Reloj").forEachIndexed { i, t -> SegmentedButton(s.view == i, { e.set { it.copy(view = i) } }, SegmentedButtonDefaults.itemShape(i, 3, Touch), icon = {}) { Text(t) } } } }
     val foot: @Composable () -> Unit = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Second(if (trip == null) "Grabar sesión" else "Detener grabación", Modifier.weight(1f), if (trip == null) Ic.play else Ic.route, on, if (trip == null) k.ink else k.bad) { if (trip == null) e.startTrip() else e.stopTrip() }
         Second("Parabrisas", Modifier.weight(1f), Ic.hud) { go(Screen.Hud) } } }
+    if (l == Link.Off || l is Link.Failed || l is Link.Connecting) { Home(e, go); return }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(.8f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { LinkBar(e) { go(Screen.Connect) }; if (s.view == 2) Tacho(v[0x0C], v[0x0D], s.rpm, Modifier.fillMaxWidth()) else { Head(v[0x0C], v[0x0D], s.rpm); foot() } }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { tabs(); when (s.view) { 1 -> LiveGraphs(e, go); 2 -> clock(); else -> table() } }
-        } else Column { LinkBar(e) { go(Screen.Connect) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (l == Link.Off || l is Link.Failed) Main("Conectar el auto", Modifier.fillMaxWidth(), Ic.link) { go(Screen.Connect) }
+        } else Column { LinkBar(e) { go(Screen.Connect) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             tabs(); if (s.view == 2) Tacho(v[0x0C], v[0x0D], s.rpm, Modifier.widthIn(max = 420.dp).fillMaxWidth()) else Head(v[0x0C], v[0x0D], s.rpm)
             when (s.view) { 1 -> LiveGraphs(e, go); 2 -> clock(); else -> table() }; foot() } }
     }

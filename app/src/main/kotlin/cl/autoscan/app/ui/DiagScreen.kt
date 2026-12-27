@@ -25,7 +25,7 @@ import kotlinx.coroutines.*
 
 @Composable fun CodeItem(code: String, tag: String?, carName: String?, part: ModuleCode? = null) {
     val i = remember(code) { DtcCatalog.info(code) }; var open by rememberSaveable(code) { mutableStateOf(false) }; val k = LocalLook.current; val ctx = LocalContext.current
-    Column(Modifier.fillMaxWidth().background(k.panel).clickable(onClickLabel = if (open) "Cerrar detalle" else "Ver detalle") { open = !open }.animateContentSize().padding(12.dp, 8.dp)) {
+    Column(Modifier.fillMaxWidth().background(k.panel).clickable(onClickLabel = if (open) "Cerrar detalle" else "Ver detalle") { open = !open }.animateContentSize().padding(16.dp, 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(part?.full ?: i.code, Modifier.widthIn(min = 76.dp), style = digits(22, 600), color = sevColor(i.severity)); Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) { Text(i.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)))
@@ -64,12 +64,15 @@ fun faults(n: Int) = if (n == 1) "1 falla" else "$n fallas"
     Page("Diagnóstico", actions = { if (d != null) IconButton({ job("Creando informe") { val f = withContext(Dispatchers.IO) { Report(car, d, ResourcesCompat.getFont(ctx, R.font.saira) ?: Typeface.DEFAULT).save(ctx) }; Share.file(ctx, f, "application/pdf") } }) { Icon(Ic.share, "Compartir informe PDF") } }) {
         val x = d
         if (x?.demo == true) Text("DEMO: fallas simuladas", color = k.warn, style = MaterialTheme.typography.labelLarge)
-        if (x == null) { Text("Escaneo completo", style = MaterialTheme.typography.titleLarge); Soft("Lee las fallas del motor y busca las de frenos ABS, airbag, dirección, carrocería y los demás módulos que respondan. Solo lee: no borra ni cambia nada.\n\nDetén el auto, apaga el motor y deja el contacto puesto.") }
-        else {
+        if (x == null) {
+            Verdict(Ic.engine, k.needle, "Revisa tu auto", "Fallas del motor, frenos ABS, airbag, dirección y los demás módulos que respondan. Solo lee: no borra ni cambia nada.")
+            Panel { Text("Antes de escanear", style = MaterialTheme.typography.titleMedium); Soft("Detén el auto, apaga el motor y deja el contacto puesto.") }
+        } else {
             val n = x.report.confirmed?.size; val more = x.modules?.modules?.filter { it.codes.isNotEmpty() }.orEmpty(); val eng = x.report.all.size
-            Text(when { more.isNotEmpty() -> "${faults(eng + more.sumOf { it.codes.size })} en ${more.size + if (eng > 0) 1 else 0} sistemas".replace("en 1 sistemas", "en 1 sistema"); n == null -> "El auto no respondió la lectura"; n == 0 && x.report.incomplete -> "Lectura incompleta"; n == 0 && x.report.pending.isNullOrEmpty() && x.report.permanent.isNullOrEmpty() -> clean(x.modules); n == 0 -> "Sin fallas confirmadas"; n == 1 -> "1 falla confirmada"; else -> "$n fallas confirmadas" },
-                style = MaterialTheme.typography.headlineLarge, color = if (n == 0 && !x.report.incomplete && more.isEmpty()) k.ok else k.ink)
-            Soft("${if (x.modules != null) "Escaneo completo" else "Solo motor"}, ${date(x.at)}")
+            val title = when { more.isNotEmpty() -> "${faults(eng + more.sumOf { it.codes.size })} en ${more.size + if (eng > 0) 1 else 0} sistemas".replace("en 1 sistemas", "en 1 sistema"); n == null -> "El auto no respondió la lectura"; n == 0 && x.report.incomplete -> "Lectura incompleta"; n == 0 && x.report.pending.isNullOrEmpty() && x.report.permanent.isNullOrEmpty() -> clean(x.modules); n == 0 -> "Sin fallas confirmadas"; n == 1 -> "1 falla confirmada"; else -> "$n fallas confirmadas" }
+            val bad = eng > 0 || more.isNotEmpty(); val doubt = n == null || x.report.incomplete; val left = unread(x.modules)
+            Verdict(if (bad || doubt) Ic.warn else Ic.check, if (bad) (if (n == 0 && more.isEmpty()) k.warn else k.bad) else if (doubt) k.warn else k.ok, title, "${if (x.modules != null) "Escaneo completo" else "Solo motor"}, ${date(x.at)}",
+                if (!bad && !doubt && left.isNotEmpty()) (if (left.size == 2) "El airbag y los frenos ABS no se revisaron." else if (left[0] == "Airbag") "El airbag no se revisó." else "Los frenos ABS no se revisaron.") else "")
             if (x.report.incomplete) Text("El adaptador perdió parte de la respuesta: podrían faltar códigos. Vuelve a escanear.", color = k.warn)
         }
         if ((l as? Link.On)?.demo == false) VinNotice(e, go)

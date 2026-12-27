@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.dp
 import cl.autoscan.app.ui.*
 import kotlinx.coroutines.delay
@@ -53,8 +56,11 @@ sealed interface Screen {
         val tabs = listOf(Triple(Screen.Dash, Ic.gauge, "Tablero"), Triple(Screen.Diag, Ic.engine, "Diagnóstico"), Triple(Screen.Car, Ic.car, "Auto"), Triple(Screen.Trips, Ic.route, "Sesiones"), Triple(Screen.More, Ic.more, "Más"))
         Scaffold(snackbarHost = { SnackbarHost(snack) { d -> Snackbar(d, containerColor = LocalLook.current.high, contentColor = LocalLook.current.ink) } }, contentWindowInsets = WindowInsets.safeDrawing, bottomBar = {
             if (tabs.any { it.first == now }) NavigationBar(containerColor = LocalLook.current.panel) { tabs.forEach { (x, i, t) -> NavigationBarItem(now == x, { stack = if (x == Screen.Dash) listOf(x) else listOf(Screen.Dash, x) }, { Icon(i, null) }, label = { Text(t, maxLines = 1, softWrap = false) },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = LocalLook.current.needle, selectedTextColor = LocalLook.current.ink, indicatorColor = LocalLook.current.high, unselectedIconColor = LocalLook.current.soft, unselectedTextColor = LocalLook.current.soft)) } }
-        }) { pad -> Column(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize()) {
+                colors = NavigationBarItemDefaults.colors(selectedIconColor = LocalLook.current.needle, selectedTextColor = LocalLook.current.ink, indicatorColor = LocalLook.current.needle.copy(alpha = .16f), unselectedIconColor = LocalLook.current.soft, unselectedTextColor = LocalLook.current.soft)) } }
+        }) { pad ->
+            // Entrada breve al cambiar de pantalla. Si el teléfono tiene las animaciones apagadas, es instantánea.
+            val enter = remember(now) { Animatable(0f) }; LaunchedEffect(now) { enter.animateTo(1f, tween(200)) }; val deep = stack.size > 1 && tabs.none { it.first == now }
+            Column(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize().graphicsLayer { alpha = enter.value; if (deep) translationX = (1 - enter.value) * 28.dp.toPx() }) {
             alert?.let { a -> LaunchedEffect(a.id) { delay(12000); e.alert.value = null }
                 Text(a.text, Modifier.fillMaxWidth().background(LocalLook.current.bad).clickable(onClickLabel = "Cerrar alerta") { e.alert.value = null }.padding(20.dp, 14.dp), color = LocalLook.current.bg, style = MaterialTheme.typography.titleMedium) }
             when (now) {

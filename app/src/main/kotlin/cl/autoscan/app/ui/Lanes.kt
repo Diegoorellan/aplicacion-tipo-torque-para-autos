@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -27,11 +28,11 @@ class Lane(val name: String, val unit: String, val decimals: Int, val points: Li
 @Composable fun Lanes(lanes: List<Lane>, from: Float, to: Float, label: (Float) -> String) {
     val k = LocalLook.current; var cur by remember { mutableStateOf<Float?>(null) }; val span = max(to - from, 1f)
     fun pick(x: Float, w: Int) { cur = from + (x / w).coerceIn(0f, 1f) * span }
-    Column(Modifier.fillMaxWidth().background(k.panel).pointerInput(from, to) { detectTapGestures { pick(it.x, size.width) } }.pointerInput(from, to) { detectHorizontalDragGestures { c, _ -> pick(c.position.x, size.width) } }) {
+    Column(Modifier.fillMaxWidth().clip(Round).background(k.panel).pointerInput(from, to) { detectTapGestures { pick(it.x, size.width) } }.pointerInput(from, to) { detectHorizontalDragGestures { c, _ -> pick(c.position.x, size.width) } }) {
         lanes.forEach { l ->
             val shown = cur?.let { l.at(it) } ?: l.points.lastOrNull()?.second
             val lo = l.points.minOfOrNull { it.second }; val hi = l.points.maxOfOrNull { it.second }
-            Row(Modifier.fillMaxWidth().padding(12.dp, 9.dp, 12.dp, 2.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().padding(16.dp, 11.dp, 16.dp, 2.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) { Text(l.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (lo == null) "Sin lecturas" else "Mín ${fmt(lo.toDouble(), l.decimals)}   Máx ${fmt(hi!!.toDouble(), l.decimals)}", style = MaterialTheme.typography.labelSmall, color = k.soft) }
                 Text(shown?.let { fmt(it.toDouble(), l.decimals) } ?: "–", style = digits(26)); Text(" " + l.unit, Modifier.padding(bottom = 3.dp), style = MaterialTheme.typography.labelMedium, color = k.soft)
@@ -44,13 +45,13 @@ class Lane(val name: String, val unit: String, val decimals: Int, val points: Li
                     val p = Path(); var last = -99f
                     // Un corte en las lecturas se muestra como corte, no como una línea recta inventada.
                     l.points.forEach { (t, v) -> if (t - last > l.gap) p.moveTo(x(t), y(v)) else p.lineTo(x(t), y(v)); last = t }
-                    drawPath(p, k.ink, style = Stroke(1.6.dp.toPx(), join = StrokeJoin.Round))
+                    drawPath(p, k.needle, style = Stroke(1.6.dp.toPx(), join = StrokeJoin.Round))
                 }
                 cur?.let { drawLine(k.warn, Offset(x(it), 0f), Offset(x(it), size.height), 1.5.dp.toPx()) }
             }
             HorizontalDivider(color = k.line)
         }
-        Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp), horizontalArrangement = Arrangement.SpaceBetween) { listOf(from, (from + to) / 2, to).forEach { Text(label(it), style = MaterialTheme.typography.labelSmall, color = k.soft) } }
+        Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { listOf(from, (from + to) / 2, to).forEach { Text(label(it), style = MaterialTheme.typography.labelSmall, color = k.soft) } }
     }
     if (cur != null) Row(verticalAlignment = Alignment.CenterVertically) { Soft("Valores en ${label(cur!!)}", Modifier.weight(1f)); TextButton({ cur = null }) { Text("Quitar cursor") } }
 }

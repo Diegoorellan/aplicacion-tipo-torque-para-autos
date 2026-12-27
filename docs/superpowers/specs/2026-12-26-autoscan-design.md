@@ -34,3 +34,9 @@ El VIN solo se envía a vPIC para consultar la ficha, con aviso o con el permiso
 - En Nissan con motor por ISO 9141-2 o KWP, el escaneo completo prueba además los módulos por CAN (`ATSP6`) y luego reconecta con el motor. Mismas consultas de solo lectura.
 - No se barren direcciones por la línea K: no hay una fuente pública confiable con las de Nissan.
 - El título dice qué se revisó y el airbag y el ABS sin leer aparecen como "No revisado".
+
+## Versión 3.0 (pedido: "más profesional, moderna")
+- Color de acción único: azul de testigo. Verde, ámbar y rojo solo avisan.
+- Pieza propia: tacómetro de barras que crecen hacia la zona roja (tablero, portada, ícono). Al conectar hace un barrido, como las agujas al dar el contacto.
+- Sin conexión, el tablero es una portada con el estado del auto. El diagnóstico abre con un veredicto que dice qué no se revisó.
+- Dos radios (`Round` contiene, `Touch` se toca). Menú por grupos.

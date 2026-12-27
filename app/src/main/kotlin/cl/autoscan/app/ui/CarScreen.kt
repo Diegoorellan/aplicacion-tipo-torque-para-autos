@@ -46,7 +46,7 @@ private fun savePhoto(c: Context, u: Uri): String {
             if (g.cars.isNotEmpty()) DropdownMenuItem({ Text("Eliminar este auto", color = k.bad) }, { menu = false; del = true }) } } }) {
         if (c == null) { Text("Agrega tu primer auto", style = MaterialTheme.typography.titleLarge); Soft("Al conectar el adaptador, la app lee el VIN y lo crea sola. También puedes hacerlo a mano."); Main("Agregar auto", Modifier.fillMaxWidth(), Ic.plus) { e.addCar(); go(Screen.EditCar) }; return@Page }
         val img = remember(c.photo) { if (c.photo.isBlank()) null else BitmapFactory.decodeFile(c.photo)?.asImageBitmap() }
-        val pm = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Elegir foto") { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+        val pm = Modifier.fillMaxWidth().clip(Touch).clickable(onClickLabel = "Elegir foto") { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
         if (img != null) Image(img, "Foto de ${c.title}", pm.height(210.dp), contentScale = ContentScale.Crop)
         else Row(pm.background(k.panel).padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.car, null, Modifier.size(44.dp), tint = k.needle); Spacer(Modifier.width(14.dp)); Text("Agregar una foto del auto", style = MaterialTheme.typography.labelLarge) }
         Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(c.title, style = MaterialTheme.typography.headlineLarge); val sub = listOf(c.plate, c.engine, if (c.km > 0) "${fmt(c.km.toDouble(), 0)} km" else "").filter { it.isNotBlank() }; if (sub.isNotEmpty()) Soft(sub.joinToString(", ")) }

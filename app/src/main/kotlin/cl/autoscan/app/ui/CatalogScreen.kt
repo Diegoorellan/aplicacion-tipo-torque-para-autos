@@ -24,7 +24,7 @@ import kotlinx.coroutines.*
         val r = found
         when {
             r == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            q.isBlank() -> { Heading("Marcas"); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { makes.forEach { m -> FilterChip(false, { q = "$m " }, { Text(m) }, shape = RoundedCornerShape(6.dp)) } } }
+            q.isBlank() -> { Heading("Marcas"); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { makes.forEach { m -> FilterChip(false, { q = "$m " }, { Text(m) }, shape = Touch) } } }
             r.isEmpty() -> { Text("No hay autos con esas palabras", style = MaterialTheme.typography.titleMedium); Soft("Prueba solo con la marca y el modelo. Los autos importados usados o anteriores a 1997 pueden no estar: sus datos se escriben a mano.") }
             else -> {
                 Soft(if (r.size > 60) "Se muestran 60 de ${r.size}. Agrega el motor o la caja, por ejemplo «1.6 manual»." else if (r.size == 1) "1 versión" else "${r.size} versiones")

@@ -44,7 +44,7 @@ import kotlinx.coroutines.*
         if (!allowed) Main("Permitir Bluetooth", Modifier.fillMaxWidth(), Ic.link) { ask.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT) + if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()) }
         else {
             if (!Links.bluetoothOn(ctx)) Text("El Bluetooth está apagado.", color = k.warn)
-            paired.forEach { d -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(k.panel).clickable { e.connect(d) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.link, null, tint = if (Links.looksLikeObd(d.label)) k.needle else k.soft); Spacer(Modifier.width(12.dp)); Text(d.label, Modifier.weight(1f)); if (Links.looksLikeObd(d.label)) Text("Parece OBD2", style = MaterialTheme.typography.labelMedium, color = k.soft) } }
+            paired.forEach { d -> Row(Modifier.fillMaxWidth().clip(Touch).background(k.panel).clickable { e.connect(d) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.link, null, tint = if (Links.looksLikeObd(d.label)) k.needle else k.soft); Spacer(Modifier.width(12.dp)); Text(d.label, Modifier.weight(1f)); if (Links.looksLikeObd(d.label)) Text("Parece OBD2", style = MaterialTheme.typography.labelMedium, color = k.soft) } }
             Second("Abrir ajustes de Bluetooth", Modifier.fillMaxWidth()) { runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } }
         }
         Heading("Adaptador WiFi"); Soft("Conecta el teléfono a la red del adaptador y usa estos valores, que sirven para casi todos.")
@@ -85,13 +85,13 @@ import kotlinx.coroutines.*
     }
 }
 
-@Composable private fun Item(i: ImageVector, t: String, sub: String, on: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(onClick = on).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(i, null, tint = LocalLook.current.needle); Spacer(Modifier.width(16.dp)); Column { Text(t, style = MaterialTheme.typography.titleMedium); Soft(sub) } }
 @Composable fun MoreScreen(e: Engine, go: (Screen) -> Unit) = Page("Más") { val s by e.settings.collectAsState()
-    Item(Ic.link, "Conexión", "Bluetooth, WiFi o modo demo") { go(Screen.Connect) }; Item(Ic.gauge, "Probar adaptador", "Qué acepta, qué tan rápido lee y registro técnico") { go(Screen.Adapter) }; Item(Ic.engine, "Autopruebas del motor", "Mediciones y límites del fabricante") { go(Screen.Tests) }; Item(Ic.route, "Antes y después", "Compara dos escaneos") { go(Screen.Compare) }; Item(Ic.hud, "Parabrisas", "Velocidad reflejada en el vidrio") { go(Screen.Hud) }; Item(Ic.timer, "Aceleración", "Cronómetro de 0 a 100 km/h") { go(Screen.Accel) }
-    Item(Ic.search, "Buscar un código", "Explicaciones sin internet") { go(Screen.Codes) }; Item(Ic.bell, "Alertas", "Temperatura, batería, revoluciones y velocidad") { go(Screen.Alerts) }; Item(Ic.paint, "Apariencia", LOOKS.first { it.id == s.theme }.name) { go(Screen.Themes) }
-    Item(Ic.term, "Consola", "Consultas manuales de solo lectura") { go(Screen.Console) }; Item(Ic.info, "Acerca de", "Alcance, privacidad y licencias") { go(Screen.About) } }
+    Heading("Diagnóstico"); Table { Go(Ic.search, "Buscar un código", "Explicaciones sin internet") { go(Screen.Codes) }; Go(Ic.engine, "Autopruebas del motor", "Mediciones y límites del fabricante") { go(Screen.Tests) }; Go(Ic.route, "Antes y después", "Compara dos escaneos") { go(Screen.Compare) } }
+    Heading("En marcha"); Table { Go(Ic.hud, "Parabrisas", "Velocidad reflejada en el vidrio") { go(Screen.Hud) }; Go(Ic.timer, "Aceleración", "Cronómetro de 0 a 100 km/h") { go(Screen.Accel) }; Go(Ic.bell, "Alertas", "Temperatura, batería, revoluciones y velocidad", if (s.alerts) "Activas" else "Apagadas") { go(Screen.Alerts) } }
+    Heading("Adaptador"); Table { Go(Ic.link, "Conexión", "Bluetooth, WiFi o modo demo") { go(Screen.Connect) }; Go(Ic.gauge, "Probar adaptador", "Qué acepta, velocidad y registro técnico") { go(Screen.Adapter) }; Go(Ic.term, "Consola", "Consultas manuales de solo lectura") { go(Screen.Console) } }
+    Heading("La app"); Table { Go(Ic.paint, "Apariencia", value = LOOKS.first { it.id == s.theme }.name) { go(Screen.Themes) }; Go(Ic.info, "Acerca de", "Alcance, privacidad y licencias") { go(Screen.About) } } }
 
-@Composable fun Themes(e: Engine, back: () -> Unit) { val s by e.settings.collectAsState(); Page("Apariencia", back) { LOOKS.forEach { t -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(t.bg).border(if (s.theme == t.id) 2.5.dp else 1.dp, if (s.theme == t.id) t.needle else t.line, RoundedCornerShape(6.dp)).clickable { e.set { it.copy(theme = t.id) } }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun Themes(e: Engine, back: () -> Unit) { val s by e.settings.collectAsState(); Page("Apariencia", back) { LOOKS.forEach { t -> Row(Modifier.fillMaxWidth().clip(Touch).background(t.bg).border(if (s.theme == t.id) 2.5.dp else 1.dp, if (s.theme == t.id) t.needle else t.line, Touch).clickable { e.set { it.copy(theme = t.id) } }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
     Text("88", style = digits(40), color = t.ink); Spacer(Modifier.width(16.dp)); Column(Modifier.weight(1f)) { Text(t.name, color = t.ink, style = MaterialTheme.typography.titleMedium); if (s.theme == t.id) Text("En uso", color = t.soft, style = MaterialTheme.typography.bodySmall) else if (t.light) Text("Para ver bien a pleno sol", color = t.soft, style = MaterialTheme.typography.bodySmall) }; listOf(t.needle, t.ok, t.bad).forEach { Box(Modifier.padding(start = 6.dp).size(18.dp).clip(CircleShape).background(it)) } } } } }
 
 @Composable fun Alerts(e: Engine, back: () -> Unit) { val s by e.settings.collectAsState(); Page("Alertas", back) {
@@ -110,7 +110,7 @@ import kotlinx.coroutines.*
         if (l !is Link.On) Soft("Conecta el auto para usarla."); log.forEach { (a, b) -> Panel { Text(a, style = digits(20), color = LocalLook.current.needle); Text(b, style = digits(18)) } } } }
 
 @Composable fun About(back: () -> Unit) = Page("Acerca de", back) {
-    Text("AutoScan Pro 2.2", style = MaterialTheme.typography.headlineSmall)
+    Text("AutoScan Pro 3.0", style = MaterialTheme.typography.headlineSmall)
     Heading("Qué hace"); Soft("Lee las fallas del motor y de los demás módulos que respondan, las autopruebas y los sensores en vivo. No programa módulos ni modifica la configuración del auto. Borrar los códigos del motor es lo único que cambia algo.")
     Heading("Límites"); Soft("Qué módulos se pueden leer depende del auto y del adaptador. En muchos Peugeot y Citroën, el ABS y el airbag usan pines del conector que un adaptador común no conecta. Que un módulo no aparezca no significa que esté sano. No reemplaza el equipo de la marca, y las causas de cada falla son orientativas.")
     Heading("Privacidad"); Soft("Todo queda en tu teléfono, sin cuentas ni publicidad. El VIN solo se envía a vPIC si lo autorizas o si descargas la ficha técnica. Si buscas un código en internet, se envían el código y el nombre del auto a tu buscador.")

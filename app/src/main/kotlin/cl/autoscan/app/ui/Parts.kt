@@ -3,7 +3,6 @@ package cl.autoscan.app.ui
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -12,6 +11,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,7 +69,7 @@ import kotlin.math.*
 
 @Composable fun Tile(p: Pid, v: Double?, hist: List<Float>, modifier: Modifier, warn: Boolean = false, onClick: () -> Unit) {
     val k = LocalLook.current
-    Column(modifier.clip(RoundedCornerShape(6.dp)).background(k.panel).clickable(onClickLabel = "Ver gráfico", onClick = onClick).padding(14.dp, 11.dp, 14.dp, 10.dp)) {
+    Column(modifier.clip(Round).background(k.panel).clickable(onClickLabel = "Ver gráfico", onClick = onClick).padding(14.dp, 11.dp, 14.dp, 10.dp)) {
         Text(p.short, style = MaterialTheme.typography.labelMedium, color = k.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(v?.let { fmt(it, p.decimals) } ?: "–", style = digits(36), color = if (warn) k.bad else k.ink, maxLines = 1)
@@ -81,52 +81,78 @@ import kotlin.math.*
 }
 
 @Composable fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(LocalLook.current.panel).padding(12.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(Round).background(LocalLook.current.panel).padding(16.dp, 14.dp), content = content)
 
-@Composable fun Heading(t: String, modifier: Modifier = Modifier) = Text(t, modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+@Composable fun Heading(t: String, modifier: Modifier = Modifier) = Text(t, modifier.padding(top = 14.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 @Composable fun Soft(t: String, modifier: Modifier = Modifier) = Text(t, modifier, style = MaterialTheme.typography.bodyMedium, color = LocalLook.current.soft)
 @Composable fun Kv(a: String, b: String) = Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
     Text(a, Modifier.weight(.44f), style = MaterialTheme.typography.bodyMedium, color = LocalLook.current.soft)
     Text(b, Modifier.weight(.56f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)))
 }
 @Composable fun Main(t: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled, shape = RoundedCornerShape(6.dp)) { icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }; Text(t) }
+    Button(onClick, modifier.heightIn(min = 52.dp), enabled, shape = Touch) { icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }; Text(t) }
 @Composable fun Second(t: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, color: Color = LocalLook.current.ink, onClick: () -> Unit) =
-    OutlinedButton(onClick, modifier.heightIn(min = 48.dp), enabled, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, LocalLook.current.line), colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) {
+    OutlinedButton(onClick, modifier.heightIn(min = 52.dp), enabled, shape = Touch, border = BorderStroke(1.dp, LocalLook.current.line), colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) {
         icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }; Text(t) }
 
 @Composable fun Page(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize()) {
-    Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 6.dp else 20.dp, end = 8.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 6.dp else 16.dp, end = 8.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         onBack?.let { IconButton(it) { Icon(Ic.back, "Volver") } }
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); actions()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp, 2.dp, 12.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 @Composable fun Ask(title: String, text: String, yes: String, danger: Boolean = false, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(onNo, title = { Text(title) }, text = { Text(text) },
     confirmButton = { TextButton(onYes) { Text(yes, color = if (danger) LocalLook.current.bad else LocalLook.current.needle) } }, dismissButton = { TextButton(onNo) { Text("Cancelar", color = LocalLook.current.ink) } })
 @Composable fun Field(label: String, v: String, modifier: Modifier = Modifier, number: Boolean = false, onV: (String) -> Unit) = OutlinedTextField(v, onV, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = label != "Notas",
-    shape = RoundedCornerShape(6.dp), keyboardOptions = if (number) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal) else androidx.compose.foundation.text.KeyboardOptions.Default)
+    shape = Touch, keyboardOptions = if (number) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal) else androidx.compose.foundation.text.KeyboardOptions.Default)
 @Composable fun Picks(items: List<String>, sel: Int, onSel: (Int) -> Unit) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    items.forEachIndexed { i, t -> FilterChip(i == sel, { onSel(i) }, { Text(t) }, shape = RoundedCornerShape(6.dp)) } }
+    items.forEachIndexed { i, t -> FilterChip(i == sel, { onSel(i) }, { Text(t) }, shape = Touch) } }
 
-/** Tabla compacta: filas separadas por una línea fina. */
-@Composable fun Table(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(LocalLook.current.panel), content = content)
+/** Tabla compacta: filas separadas por una línea fina. La última línea queda recortada. */
+@Composable fun Table(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().clip(Round).background(LocalLook.current.panel).layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - 1.dp.roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } }, content = content)
 @Composable fun Line(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).heightIn(min = if (onClick != null) 48.dp else 40.dp).padding(12.dp, 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
-    HorizontalDivider(color = LocalLook.current.line.copy(alpha = .7f))
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).heightIn(min = if (onClick != null) 54.dp else 46.dp).padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalLook.current.line.copy(alpha = .7f))
 }
 
-/** Velocidad y revoluciones en cifras, con la escala del motor debajo. */
-@Composable fun Head(rpm: Double?, speed: Double?, redline: Int) {
-    val k = LocalLook.current; val max = (ceil(redline / 1000.0) + 1).toInt().coerceIn(4, 12); val hot = (rpm ?: 0.0) >= redline; val tm = rememberTextMeasurer()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(k.panel).padding(12.dp, 10.dp, 12.dp, 6.dp)) {
-        Row { listOf(Triple(speed, "km/h", k.ink), Triple(rpm, "rpm", if (hot) k.bad else k.ink)).forEach { (v, u, c) -> Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) { Big(v?.let { fmt(it, 0) } ?: "–", 50, c); Text(" $u", style = MaterialTheme.typography.bodyMedium, color = k.soft) } } }
-        Spacer(Modifier.height(8.dp))
-        Canvas(Modifier.fillMaxWidth().height(30.dp)) {
-            val h = 9.dp.toPx(); val red = size.width * redline / 1000f / max
-            drawRect(k.high, size = Size(size.width, h)); drawRect(k.bad.copy(alpha = .45f), Offset(red, 0f), Size(size.width - red, h))
-            rpm?.let { drawRect(if (hot) k.bad else k.needle, size = Size((it / 1000 / max).toFloat().coerceIn(0f, 1f) * size.width, h)) }
-            for (i in 0..max) { val x = size.width * i / max; val t = tm.measure("$i", digits(14).copy(color = k.soft)); drawText(t, topLeft = Offset((x - t.size.width / 2).coerceIn(0f, size.width - t.size.width), h + 3.dp.toPx())) }
+/** La pieza propia de la app: un tacómetro de barras que crecen hacia la zona roja. [sweep] imita el barrido de agujas al dar el contacto. */
+@Composable fun Revs(rpm: Double?, redline: Int, modifier: Modifier = Modifier, scale: Boolean = true, sweep: Boolean = false) {
+    val k = LocalLook.current; val max = (ceil(redline / 1000.0) + 1).toInt().coerceIn(4, 12); val tm = rememberTextMeasurer()
+    val a by animateFloatAsState(((rpm ?: 0.0) / 1000 / max).toFloat().coerceIn(0f, 1f), spring(dampingRatio = .9f, stiffness = 200f), label = "rpm")
+    val lit = if (sweep) rememberInfiniteTransition(label = "barrido").animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "barrido").value else a
+    val hot = (rpm ?: 0.0) >= redline
+    Canvas(modifier.fillMaxWidth().height(if (scale) 74.dp else 54.dp)) {
+        val n = 48; val foot = if (scale) 20.dp.toPx() else 0f; val h = size.height - foot; val step = size.width / n; val w = step * .56f; val red = redline / 1000f / max
+        for (i in 0 until n) {
+            val f = (i + .5f) / n; val bh = h * (.3f + .7f * f.pow(1.7f)); val zone = f >= red; val on = f <= lit
+            drawRoundRect(when { on -> if (zone || hot) k.bad else k.needle; zone -> k.bad.copy(alpha = .3f); else -> k.high }, Offset(i * step + (step - w) / 2, h - bh), Size(w, bh), CornerRadius(w / 2))
         }
+        if (scale) for (i in 0..max) { val x = size.width * i / max; val t = tm.measure("$i", digits(14).copy(color = if (i * 1000 >= redline) k.bad else k.soft)); drawText(t, topLeft = Offset((x - t.size.width / 2).coerceIn(0f, size.width - t.size.width), h + 5.dp.toPx())) }
     }
+}
+
+/** Velocidad como cifra principal, revoluciones al lado y su escala debajo. */
+@Composable fun Head(rpm: Double?, speed: Double?, redline: Int) {
+    val k = LocalLook.current; val hot = (rpm ?: 0.0) >= redline
+    Column(Modifier.fillMaxWidth().clip(Round).background(k.panel).padding(18.dp, 18.dp, 18.dp, 12.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Big(speed?.let { fmt(it, 0) } ?: "–", 88, k.ink); Text(" km/h", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = k.soft)
+            Big(rpm?.let { fmt(it, 0) } ?: "–", 42, if (hot) k.bad else k.ink); Text(" rpm", style = MaterialTheme.typography.bodyMedium, color = k.soft)
+        }
+        Spacer(Modifier.height(12.dp)); Revs(rpm, redline)
+    }
+}
+
+/** Resultado de un vistazo: ícono, título y qué se revisó, sobre un tinte del color de estado. */
+@Composable fun Verdict(icon: ImageVector, color: Color, title: String, sub: String, note: String = "") = Row(Modifier.fillMaxWidth().clip(Round).background(color.copy(alpha = .13f).compositeOver(LocalLook.current.panel)).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(27.dp), tint = LocalLook.current.let { if (it.light) Color.White else it.bg }) }
+    Column(Modifier.weight(1f)) { Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge); Text(sub, style = MaterialTheme.typography.bodyMedium, color = LocalLook.current.soft); if (note.isNotEmpty()) Text(note, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium) }
+}
+
+/** Fila que lleva a otra pantalla. */
+@Composable fun Go(icon: ImageVector, title: String, sub: String = "", value: String = "", valueColor: Color = LocalLook.current.soft, onClick: () -> Unit) = Line(onClick) {
+    Icon(icon, null, Modifier.padding(end = 4.dp), tint = LocalLook.current.needle)
+    Column(Modifier.weight(1f).padding(vertical = 5.dp)) { Text(title, style = MaterialTheme.typography.titleMedium); if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.soft) }
+    if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.labelLarge, color = valueColor); Icon(Ic.next, null, Modifier.size(18.dp), tint = LocalLook.current.soft)
 }
