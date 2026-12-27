@@ -5,10 +5,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
-class ObdTimeout(cmd: String) : IOException("El adaptador no respondió a $cmd")
+class ObdTimeout(cmd: String, val partial: String = "") : IOException("El adaptador no respondió a $cmd")
+class AdapterStuck : IOException("El adaptador dejó de responder. Si no vuelve solo, desenchúfalo 10 segundos y conéctalo otra vez.")
 
 interface ObdTransport : Closeable {
     val isDemo: Boolean get() = false
+    /** Recibe avisos internos, como una recuperación, para el registro técnico. */
+    fun onNote(f: (String) -> Unit) {}
     /** Envía un comando y devuelve todo lo recibido hasta el indicador '>'. */
     @Throws(IOException::class) fun send(cmd: String, timeoutMs: Long): String
 }
@@ -24,19 +27,36 @@ class TechLog(private val max: Int = 3000) {
     @Synchronized fun text() = lines.joinToString("\n")
 }
 class LogTransport(private val t: ObdTransport, private val log: TechLog) : ObdTransport by t {
-    override fun send(cmd: String, timeoutMs: Long): String = try { t.send(cmd, timeoutMs).also { log.add(cmd, it) } } catch (e: IOException) { log.add(cmd, "ERROR ${e.message}"); throw e }
+    init { t.onNote { log.add("--", it) } }
+    override fun send(cmd: String, timeoutMs: Long): String = try { t.send(cmd, timeoutMs).also { log.add(cmd, it) } } catch (e: IOException) { log.add(cmd, "ERROR ${e.message}" + if (e is ObdTimeout && e.partial.isNotBlank()) " | alcanzó a llegar: ${e.partial}" else ""); throw e }
 }
 
 class StreamTransport(private val input: InputStream, private val output: OutputStream, private val onClose: () -> Unit) : ObdTransport {
     private var pending = false
+    private var note: (String) -> Unit = {}
+    override fun onNote(f: (String) -> Unit) { note = f }
 
     override fun send(cmd: String, timeoutMs: Long): String {
-        // Tras un tiempo agotado, la respuesta anterior puede llegar tarde: se descarta para no mezclarla.
-        if (pending) { output.write('\r'.code); output.flush(); runCatching { readPrompt(1000, "") } }
+        if (pending) resync()
         while (input.available() > 0) input.read()
         pending = true
         output.write((cmd + "\r").toByteArray(Charsets.US_ASCII)); output.flush()
         return readPrompt(timeoutMs, cmd).also { pending = false }
+    }
+
+    /**
+     * Tras un tiempo agotado hay que volver a un estado conocido antes de seguir, o las respuestas quedan corridas.
+     * Un espacio interrumpe lo que esté haciendo el ELM327. Un Enter solo NO sirve: le hace repetir el último comando, justo el que lo colgó.
+     */
+    private fun resync() {
+        repeat(4) { n ->
+            output.write(' '.code); output.flush(); Thread.sleep(150L * (n + 1))
+            while (input.available() > 0) input.read()
+            output.write("ATE0\r".toByteArray(Charsets.US_ASCII)); output.flush()
+            val end = System.nanoTime() + 1_200_000_000L
+            while (System.nanoTime() < end) if (try { readPrompt(1200, "ATE0").contains("OK") } catch (e: ObdTimeout) { false }) { pending = false; note("Adaptador recuperado, intento ${n + 1}"); return }
+        }
+        note("El adaptador no se recuperó"); throw AdapterStuck()
     }
 
     private fun readPrompt(timeoutMs: Long, cmd: String): String {
@@ -50,7 +70,7 @@ class StreamTransport(private val input: InputStream, private val output: Output
                 if (c != 0) sb.append(c.toChar())
             } else Thread.sleep(2)
         }
-        throw ObdTimeout(cmd)
+        throw ObdTimeout(cmd, sb.toString())
     }
 
     override fun close() = onClose()

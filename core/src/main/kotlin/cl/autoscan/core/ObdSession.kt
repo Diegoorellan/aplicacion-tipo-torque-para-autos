@@ -6,6 +6,7 @@ class ObdException(message: String) : IOException(message)
 
 class DtcReport(val confirmed: List<String>?, val pending: List<String>?, val permanent: List<String>?, val incomplete: Boolean) {
     /** null = el auto no respondió ese servicio; distinto de "sin códigos". */
+    fun with(p: List<String>?) = DtcReport(confirmed, pending, p, incomplete)
     val all get() = (confirmed.orEmpty() + pending.orEmpty() + permanent.orEmpty()).distinct()
 }
 
@@ -21,7 +22,8 @@ sealed class ClearResult {
     class Failed(val why: String) : ClearResult()
 }
 
-class AdapterCheck(val id: String, val checks: List<Pair<String, Boolean>>, val msPerRead: Int, val fullScan: Boolean, val longReplies: Boolean) {
+/** null en una prueba = no se pudo comprobar en este auto; distinto de "No". */
+class AdapterCheck(val id: String, val protocol: String, val checks: List<Pair<String, Boolean?>>, val msPerRead: Int, val fullScan: Boolean?, val longReplies: Boolean) {
     val rate get() = if (msPerRead <= 0) 0 else 1000 / msPerRead
 }
 
@@ -51,7 +53,7 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
             if (r.forMode(1).isNotEmpty()) { protocol = p; break }
         }
         if (r.forMode(1).isEmpty()) throw ObdException("El adaptador funciona, pero el auto no responde. Pon el contacto y revisa que esté bien enchufado.")
-        if (protocol == 0) protocol = t.send("ATDPN", 2000).filter { it.isLetterOrDigit() }.removePrefix("ATDPN").removePrefix("A").toIntOrNull(16) ?: 0
+        if (protocol == 0) protocol = findProtocol()
         if (protocol >= 6 && at("ATH1")) {
             headers = if (protocol == 7 || protocol == 9) HeaderMode.CAN29 else HeaderMode.CAN11
             if (obd("0100", 5000).forMode(1).isEmpty()) { at("ATH0"); headers = HeaderMode.NONE }
@@ -67,13 +69,26 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
         fast = 0x0C in s && runCatching { value(ElmParser.parse(t.send("010C1", 1500), "010C1", headers), 0x0C) }.getOrNull() != null
     }
 
+    /** Varios clones no contestan ATDPN: se intenta con el nombre del protocolo y con la forma de la respuesta. */
+    private fun findProtocol(): Int {
+        fun ask(c: String) = try { t.send(c, 2000) } catch (e: ObdTimeout) { "" }
+        ask("ATDPN").filter { it.isLetterOrDigit() }.removePrefix("ATDPN").removePrefix("A").toIntOrNull(16)?.takeIf { it in 1..10 }?.let { return it }
+        val n = ask("ATDP").uppercase().replace(" ", "")
+        if ("15765" in n || "CAN" in n) return (if ("29/" in n) 7 else 6) + if ("250" in n) 2 else 0
+        when { "14230" in n -> return if ("5BAUD" in n) 4 else 5; "9141" in n -> return 3; "VPW" in n -> return 2; "PWM" in n -> return 1 }
+        val ok = at("ATH1"); val r = if (ok) runCatching { t.send("0100", 5000) }.getOrDefault("").uppercase().replace(" ", "") else ""
+        if (ok) at("ATH0")
+        return if (Regex("7E[89A-F]0641").containsMatchIn(r)) 6 else if (Regex("18DAF1[0-9A-F]{2}0641").containsMatchIn(r)) 7 else 0
+    }
+
     private fun at(c: String): Boolean {
         val ok = try { t.send(c, 2000).contains("OK") } catch (e: ObdTimeout) { false }
         if (!ok) limitedAdapter = true
         return ok
     }
 
-    private fun obd(cmd: String, timeout: Long = 3000) = ElmParser.parse(t.send(cmd, timeout), cmd, headers)
+    /** Una consulta sin respuesta no cancela el resto: queda como lectura incompleta. Si el adaptador murió, la siguiente lanza AdapterStuck. */
+    private fun obd(cmd: String, timeout: Long = 3000) = try { ElmParser.parse(t.send(cmd, timeout), cmd, headers) } catch (e: ObdTimeout) { ElmReply(emptyList(), true, false, "TIMEOUT") }
 
     private fun value(r: ElmReply, pid: Int): Double? = r.forMode(1).filter { it.bytes.size > 2 && it.bytes[1] == pid }
         .minByOrNull { it.ecu ?: "" }?.let { Pids[pid]?.decode(it.bytes.copyOfRange(2, it.bytes.size)) }
@@ -91,9 +106,18 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
         return (if (p.isEmpty()) null else p.flatMap { Dtc.decode(it.bytes, can) }.distinct()) to r.incomplete
     }
 
-    fun readDtcs(): DtcReport {
-        val a = codes(3); val b = codes(7); val c = codes(0x0A)
-        return DtcReport(a.first, b.first, c.first, a.second || b.second || c.second)
+    /** El servicio 0A es nuevo (2010) y opcional; hay clones que se cuelgan con él. Va siempre al final y nunca invalida lo demás. */
+    fun readDtcs(permanent: Boolean = true): DtcReport {
+        val a = codes(3); val b = codes(7)
+        val r = DtcReport(a.first, b.first, null, a.second || b.second)
+        return if (permanent) r.with(permanentDtcs()) else r
+    }
+    /** Queda en true si el adaptador se colgó con 0A: la app deja de pedirlo. */
+    var permanentHangs = false
+    fun permanentDtcs(): List<String>? {
+        if (permanentHangs) return null
+        val r = obd("0A", 4000); if (r.error == "TIMEOUT") permanentHangs = true
+        val p = r.forMode(0x0A); return if (p.isEmpty() || r.incomplete) null else p.flatMap { Dtc.decode(it.bytes, can) }.distinct()
     }
 
     fun readiness(): Readiness? {
@@ -231,13 +255,14 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
 
     /** Mide qué acepta el adaptador y su velocidad real. */
     fun checkAdapter(): AdapterCheck {
+        if (runCatching { t.send("ATI", 3000) }.recoverCatching { t.send("ATI", 3000) }.isFailure) throw AdapterStuck()
         val m = Module("Motor", 0x7E0, 0x7E8); val eleven = protocol == 6 || protocol == 8
         var sel = false; var fc = false
-        if (eleven) try { sel = target(m) && obd("0100", 4000).forMode(1).isNotEmpty(); fc = flow(m) } finally { restore() }
+        if (eleven) try { sel = target(m) && obd("0100", 4000).forMode(1).isNotEmpty(); fc = sel && flow(m) } finally { restore() }
         val t0 = System.nanoTime(); var n = 0
         repeat(10) { if (runCatching { read(if (0x0C in supported) 0x0C else 0x0D) }.getOrNull() != null) n++ }
         val ms = if (n == 0) 0 else ((System.nanoTime() - t0) / 1_000_000 / 10).toInt().coerceAtLeast(1)
-        return AdapterCheck(adapter, listOf("Identifica qué módulo responde" to (headers != HeaderMode.NONE), "Respuesta rápida" to fast, "Elige el módulo a consultar" to sel, "Recibe respuestas largas de otros módulos" to fc, "Voltaje de la batería" to (runCatching { voltage() }.getOrNull() != null)), ms, sel, fc)
+        return AdapterCheck(adapter, protocolName, listOf("Identifica qué módulo responde" to (if (can == true) headers != HeaderMode.NONE else null), "Respuesta rápida" to fast, "Elige el módulo a consultar" to (if (eleven) sel else null), "Recibe respuestas largas de otros módulos" to (if (eleven) fc else null), "Voltaje de la batería" to (runCatching { voltage() }.getOrNull() != null)), ms, if (eleven) sel else null, fc)
     }
 
     val protocolName get() = PROTOCOLS[protocol] ?: "No informado por el adaptador"

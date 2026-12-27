@@ -34,7 +34,7 @@ class ModulesTest {
     }
     @Test fun adapterWithoutHeaders() {
         val c = off(); val s = open(object : ObdTransport by c { override fun send(cmd: String, timeoutMs: Long) = if (cmd.startsWith("ATSH") && cmd != "ATSH7DF") "?\r\r" else c.send(cmd, timeoutMs) })
-        assertTrue("no permite elegir" in s.scanModules("Nissan").note); assertFalse(s.checkAdapter().fullScan); assertEquals(0.0, s.read(0x0C)!!, 0.0)
+        assertTrue("no permite elegir" in s.scanModules("Nissan").note); assertEquals(false, s.checkAdapter().fullScan); assertEquals(0.0, s.read(0x0C)!!, 0.0)
     }
     @Test fun citroenExplainsThePins() { val c = off(); val s = open(object : ObdTransport by c { override fun send(cmd: String, timeoutMs: Long) = if (cmd in setOf("3E00", "1081")) "NO DATA\r\r" else c.send(cmd, timeoutMs) }); assertTrue("pines 3 y 8" in s.scanModules("Citroën").note) }
     @Test fun stopWorks() { val s = open(off()); var n = 0; val f = s.scanModules("Nissan", { n++ >= 2 }); assertTrue(f.stopped); assertEquals(2, f.tried); assertNotNull(s.read(0x0C)) }
@@ -63,7 +63,7 @@ class ModulesTest {
         val c = Comparison(mapOf("Motor" to listOf("P0301", "P0420"), "ABS" to listOf("C0035")), mapOf("Motor" to listOf("P0420", "P0171")))
         assertEquals(listOf("Motor" to "P0301"), c.gone); assertEquals(listOf("Motor" to "P0171"), c.new); assertEquals(listOf("Motor" to "P0420"), c.same); assertEquals(listOf("ABS"), c.notCompared)
     }
-    @Test fun adapterCheck() { val a = open(off()).checkAdapter(); assertTrue(a.fullScan && a.longReplies); assertTrue(a.msPerRead > 0); assertFalse(open(off(true)).checkAdapter().longReplies) }
+    @Test fun adapterCheck() { val a = open(off()).checkAdapter(); assertTrue(a.fullScan == true && a.longReplies); assertTrue(a.msPerRead > 0); assertFalse(open(off(true)).checkAdapter().longReplies) }
     @Test fun logHidesTheVin() { val s = open(SimulatedCar()); s.vin(); val l = s.log.text(); assertTrue("[VIN oculto]" in l && "010C" in l); assertFalse("484743" in l) }
     @Test fun scanWithModulesSurvivesSaving() {
         val d = Files.createTempDirectory("m").toFile(); GarageStore(d).save(Garage(listOf(Car("1", scans = listOf(ScanRecord(1, listOf("P0301"), "x", "", false, mapOf("ABS" to listOf("C0035-13"), "Tablero" to emptyList()))))), "1"))

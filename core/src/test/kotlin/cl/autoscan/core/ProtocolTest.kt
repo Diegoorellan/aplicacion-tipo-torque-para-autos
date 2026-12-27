@@ -98,9 +98,9 @@ class ProtocolTest {
     @Test fun lateReplyIsNotMixed() {
         val q = ArrayDeque<Byte>()
         val input = object : InputStream() { override fun read() = if (q.isEmpty()) -1 else q.removeFirst().toInt(); override fun available() = q.size }
-        var n = 0
-        val out = object : ByteArrayOutputStream() { override fun flush() { n++
-            when (n) { 1 -> {}; 2 -> "410C1AF8\r>".forEach { q.addLast(it.code.toByte()) }; 3 -> "410D32\r>".forEach { q.addLast(it.code.toByte()) } } } }
+        fun say(s: String) = s.forEach { q.addLast(it.code.toByte()) }
+        // La respuesta a 010C llega tarde, justo cuando la app ya se está recuperando.
+        val out = object : ByteArrayOutputStream() { override fun flush() { val c = toString(); reset(); when (c) { "ATE0\r" -> say("410C1AF8\r>OK\r>"); "010D\r" -> say("410D32\r>") } } }
         val t = StreamTransport(input, out) {}
         assertTrue(runCatching { t.send("010C", 30) }.exceptionOrNull() is ObdTimeout)
         assertEquals("410D32\r", t.send("010D", 500))

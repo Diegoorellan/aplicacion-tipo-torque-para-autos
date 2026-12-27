@@ -50,7 +50,7 @@ sealed interface Screen {
         val now = stack.last()
         if (now == Screen.Hud) { Hud(e, back); return@AutoTheme }
         val tabs = listOf(Triple(Screen.Dash, Ic.gauge, "Tablero"), Triple(Screen.Diag, Ic.engine, "Diagnóstico"), Triple(Screen.Car, Ic.car, "Auto"), Triple(Screen.Trips, Ic.route, "Sesiones"), Triple(Screen.More, Ic.more, "Más"))
-        Scaffold(snackbarHost = { SnackbarHost(snack) }, contentWindowInsets = WindowInsets.safeDrawing, bottomBar = {
+        Scaffold(snackbarHost = { SnackbarHost(snack) { d -> Snackbar(d, containerColor = LocalLook.current.high, contentColor = LocalLook.current.ink) } }, contentWindowInsets = WindowInsets.safeDrawing, bottomBar = {
             if (tabs.any { it.first == now }) NavigationBar(containerColor = LocalLook.current.panel) { tabs.forEach { (x, i, t) -> NavigationBarItem(now == x, { stack = if (x == Screen.Dash) listOf(x) else listOf(Screen.Dash, x) }, { Icon(i, null) }, label = { Text(t, maxLines = 1, softWrap = false) },
                 colors = NavigationBarItemDefaults.colors(selectedIconColor = LocalLook.current.needle, selectedTextColor = LocalLook.current.ink, indicatorColor = LocalLook.current.high, unselectedIconColor = LocalLook.current.soft, unselectedTextColor = LocalLook.current.soft)) } }
         }) { pad -> Column(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize()) {

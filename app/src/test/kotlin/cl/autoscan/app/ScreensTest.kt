@@ -76,6 +76,17 @@ class ScreensTest {
         val l = TripRecorder.lanes(f); assertTrue("no esconde el pico", l[0].points.any { it.second == 6500f } && l[0].points.size < 1500); assertTrue("línea continua", l[2].points.zipWithNext().all { (p, q) -> q.first - p.first <= l[2].gap })
         ui.setContent { Root(e, Screen.Session(Trip(f, System.currentTimeMillis(), "Auto de demostración", true, 1.0, 5000.0, 1.0, 1.0, 1.0, null, null))) }; ui.waitUntil(10000) { ui.onAllNodesWithText("83:20").fetchSemanticsNodes().isNotEmpty() }; shot("39-sesion")
     }
+    @Test fun adapterThatHangsStillGivesResults() {
+        val c = SimulatedCar(latencyMs = 3, vin = null).apply { engineOn = false }; var asked = 0; var dies = false
+        val h = Engine(ctx) { _, _, _ -> object : ObdTransport by c { override val isDemo = false; override fun send(cmd: String, timeoutMs: Long): String { if (cmd == "0A") { asked++; throw ObdTimeout(cmd) }; if (dies && cmd == "ATSH740") throw AdapterStuck(); return c.send(cmd, timeoutMs) } } }
+        h.set { it.copy(skipPermanent = false) }; h.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("conexión") { h.link.value is Link.On && h.values.value[0x0C] != null }
+        ui.setContent { Root(h, Screen.Diag) }; ui.onNodeWithText("Elige tu auto antes de escanear").assertExists(); shot("40-elige-auto")
+        h.editCar { it.copy(make = "Nissan") }; until("marca") { h.car.value?.make == "Nissan" }
+        val d = runBlocking { h.fullScan() }; assertEquals(2, d.report.confirmed!!.size); assertEquals(5, d.modules!!.modules.size); assertNull(d.report.permanent); assertTrue(h.settings.value.skipPermanent)
+        runBlocking { h.scan() }; assertEquals(1, asked)
+        dies = true; val cut = runBlocking { h.fullScan() }; assertEquals(2, cut.report.confirmed!!.size); assertTrue("se desconectó" in cut.modules!!.note)
+        h.set { it.copy(skipPermanent = false) }; h.disconnect()
+    }
     @Test fun carSheet() {
         val m = Vpic.parse(javaClass.getResource("/vpic.json")!!.readText())
         e.addCar(); e.editCar { it.copy(vin = "3N1AB7AP8HY250000", km = 84200, plate = "AB CD 12").withSpecs(m).copy(maintenance = listOf(Maintenance("1", "Cambio de aceite y filtro", 10000, 12, 73900, System.currentTimeMillis()))) }

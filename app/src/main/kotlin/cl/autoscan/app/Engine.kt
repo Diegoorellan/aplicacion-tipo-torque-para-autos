@@ -147,7 +147,14 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     private suspend fun <T> withSession(f: (ObdSession) -> T): T = withContext(io) { mutex.withLock { f(session ?: throw ObdException("Conecta el adaptador primero.")) } }
 
     // --- Diagnóstico ---
-    private fun scanNow(s: ObdSession): Diag = Diag(System.currentTimeMillis(), s.readDtcs(), runCatching { s.readiness() }.getOrNull(), runCatching { s.freezeFrame() }.getOrNull(), s.isDemo)
+    private fun scanNow(s: ObdSession): Diag = Diag(System.currentTimeMillis(), s.readDtcs(false), runCatching { s.readiness() }.getOrNull(), runCatching { s.freezeFrame() }.getOrNull(), s.isDemo)
+    /** Los códigos permanentes van al final: si cuelgan el adaptador, lo demás ya está leído. Se recuerda para no repetirlo. */
+    private fun permanent(s: ObdSession, d: Diag): Diag {
+        s.permanentHangs = settings.value.skipPermanent && !s.isDemo
+        val p = runCatching { s.permanentDtcs() }.getOrNull()
+        if (s.permanentHangs && !settings.value.skipPermanent) set { it.copy(skipPermanent = true) }
+        return d.copy(report = d.report.with(p))
+    }
     private fun record(d: Diag, action: String) = editCar { it.copy(scans = (listOf(ScanRecord(d.at, d.report.all, if (d.report.incomplete) INCOMPLETE else action, frameText(d.frame), d.demo, systems(d))) + it.scans).take(200)) }
     fun frameText(f: FreezeFrame?) = f?.let { "${it.code}: " + it.values.joinToString(", ") { (p, v) -> "${p.short} ${fmt(v, p.decimals)} ${p.unit}" } }.orEmpty()
 
@@ -157,20 +164,25 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     fun stopScan() { halt = true }
     suspend fun fullScan(): Diag { halt = false
         val make = if (isDemo) "Nissan" else car.value?.make.orEmpty()
-        return try { withSession { s -> val d = scanNow(s); val m = s.scanModules(make, { halt }) { i, n, name -> step.value = Step(i, n, name) }; step.value = null; d.copy(modules = m, tests = if (halt) null else s.selfTests()) } } finally { step.value = null }
+        return try { withSession { s ->
+            var d = scanNow(s)
+            // Lo ya leído se muestra aunque el adaptador se caiga a mitad del escaneo.
+            try { d = d.copy(modules = s.scanModules(make, { halt }) { i, n, name -> step.value = Step(i, n, name) }); step.value = null; if (!halt) d = permanent(s, d.copy(tests = s.selfTests())) }
+            catch (e: IOException) { if (d.report.confirmed == null) throw e; if (d.modules == null) d = d.copy(modules = FullScan(emptyList(), 0, true, false, "El adaptador se desconectó durante el escaneo de módulos, así que solo se leyó el motor. Intenta otra vez.")) }
+            d } } finally { step.value = null }
             .also { diag.value = it; it.tests?.let { t -> tests.value = t }; if (it.report.confirmed != null) record(it, if (it.modules!!.tried > 0) "Escaneo completo" else "Lectura del motor") }
     }
     suspend fun readTests() { tests.value = withSession { it.selfTests() } }
     suspend fun checkAdapter() { adapter.value = withSession { it.checkAdapter() } }
 
-    suspend fun scan(): Diag = withSession(::scanNow).also { diag.value = it; if (it.report.confirmed != null) record(it, "Lectura del motor") }
+    suspend fun scan(): Diag = withSession { permanent(it, scanNow(it)) }.also { diag.value = it; if (it.report.confirmed != null) record(it, "Lectura del motor") }
 
     suspend fun clearCodes(): ClearResult = withSession { s ->
         val before = scanNow(s)
         if (before.report.confirmed == null) return@withSession ClearResult.Failed("No se pudieron leer los códigos para guardar la copia, así que no se borró nada.")
         record(before, "Copia antes de borrar")
         val r = s.clearDtcs()
-        if (r is ClearResult.Ok) { Thread.sleep(600); val after = scanNow(s); diag.value = after; tests.value = null; record(after, "Después de borrar") }
+        if (r is ClearResult.Ok) { Thread.sleep(600); val after = permanent(s, scanNow(s)); diag.value = after; tests.value = null; record(after, "Después de borrar") }
         r
     }
     suspend fun console(c: String) = withSession { it.console(c) }
