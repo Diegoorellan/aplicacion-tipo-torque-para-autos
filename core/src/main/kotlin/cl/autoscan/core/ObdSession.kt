@@ -159,14 +159,38 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
         }
     }
 
-    private fun mode9(pid: Int): List<IntArray> {
-        val p = obd("09%02X".format(pid), 6000).forMode(9).filter { it.bytes.size > 3 && it.bytes[1] == pid }
+    private fun mode9(pid: Int) = mode9(pid, obd("09%02X".format(pid), 6000))
+    private fun mode9(pid: Int, r: ElmReply): List<IntArray> {
+        val p = r.forMode(9).filter { it.bytes.size > 3 && it.bytes[1] == pid }
         return if (can == false) p.groupBy { it.ecu }.values.map { g -> g.sortedBy { it.bytes[2] }.flatMap { it.bytes.drop(3) }.toIntArray() }
         else p.map { it.bytes.copyOfRange(3, it.bytes.size) }
     }
     private fun text(b: IntArray) = b.filter { it in 0x20..0x7E }.map { it.toChar() }.joinToString("").trim()
 
-    fun vin(): String? = mode9(2).map { text(it).uppercase() }.firstOrNull { Vin.isValid(it) }
+    /** Busca el VIN por todos los caminos de lectura. Los módulos que no son el motor solo se consultan con el motor apagado. Se rinde al primer silencio del adaptador. */
+    fun findVin(): String? {
+        repeat(2) { val r = obd("0902", 6000); vinIn(r)?.let { return it }; if (r.error == "TIMEOUT") return null }
+        if (protocol != 6 && protocol != 8) return null
+        val off = 0x0C in supported && runCatching { read(0x0C) }.getOrNull() == 0.0
+        val where = listOf(Module("Motor", 0x7E0, 0x7E8)) + if (off) listOf(Module("BCM", 0x745, 0x765), Module("Tablero", 0x743, 0x763), Module("ABS", 0x740, 0x760), Module("BSI", 0x752, 0x652)) else emptyList()
+        try {
+            for (m in where) {
+                if (!target(m)) return null
+                flow(m)
+                for (c in if (m.tx == 0x7E0) listOf("0902", "22F190", "1A90", "2181") else listOf("22F190", "1A90", "2181")) {
+                    val a = ask(m, c)
+                    if (a.silent) return null
+                    a.ok?.let(::vinIn)?.let { return it }
+                    if (!a.any && m.tx != 0x7E0) break // ese módulo no existe en este auto
+                }
+            }
+        } finally { restore() }
+        return null
+    }
+    private fun vinIn(b: IntArray) = Regex("[A-HJ-NPR-Z0-9]{17}").find(b.map { if (it in 0x20..0x7E) it.toChar() else ' ' }.joinToString(""))?.value?.takeIf { Vin.isValid(it) && it[0] != '0' }
+
+    fun vin(): String? = vinIn(obd("0902", 6000))
+    private fun vinIn(r: ElmReply): String? = mode9(2, r).map { text(it).uppercase() }.firstOrNull { Vin.isValid(it) }
 
     fun ecuInfo(): EcuInfo {
         val std = if (0x1C in supported) raw1(0x1C)?.let { STANDARDS[it] ?: "Código $it" } else null
@@ -200,10 +224,10 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
         val ok = runCatching { obd("0100", 5000).forMode(1).isNotEmpty() }.getOrDefault(false)
         if (!ok) connect()
     }
-    private class Answer(val ok: IntArray?, val nrc: Int?, val incomplete: Boolean) { val any get() = ok != null || nrc != null }
+    private class Answer(val ok: IntArray?, val nrc: Int?, val incomplete: Boolean, val silent: Boolean = false) { val any get() = ok != null || nrc != null }
     private fun ask(m: Module, cmd: String): Answer {
         fun once(): Answer {
-            val r = try { ElmParser.parse(t.send(cmd, 6000), cmd, headers) } catch (e: ObdTimeout) { return Answer(null, null, true) }
+            val r = try { ElmParser.parse(t.send(cmd, 6000), cmd, headers) } catch (e: ObdTimeout) { return Answer(null, null, true, true) }
             val sid = cmd.take(2).toInt(16); val p = r.payloads.filter { it.ecu == null || it.ecu == "%03X".format(m.rx) }.map { it.bytes }
             return Answer(p.firstOrNull { it.isNotEmpty() && it[0] == sid + 0x40 }, p.lastOrNull { it.size >= 3 && it[0] == 0x7F && it[1] == sid }?.get(2), r.incomplete)
         }

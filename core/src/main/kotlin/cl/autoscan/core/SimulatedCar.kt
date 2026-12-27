@@ -7,7 +7,7 @@ import kotlin.math.sin
 /** ELM327 y auto simulados. [clone] imita un adaptador barato: rechaza comandos y no tiene respuesta rápida. */
 class SimulatedCar(
     private val clone: Boolean = false, private val vin: String? = "1HGCM82633A004352", private val twoEcus: Boolean = true,
-    private val latencyMs: Long = 0, private val diesel: Boolean = false, private val fuelPid: Boolean = true, private val seconds: () -> Double = { System.nanoTime() / 1e9 },
+    private val latencyMs: Long = 0, private val diesel: Boolean = false, private val fuelPid: Boolean = true, private val vinBy: String = "7DF:0902", private val seconds: () -> Double = { System.nanoTime() / 1e9 },
 ) : ObdTransport {
     override val isDemo = true
     var engineOn = true
@@ -18,7 +18,7 @@ class SimulatedCar(
     private var tx = 0x7DF; private var rx = 0; private var flow = false; private var extended = false
     /** Módulos simulados con direcciones Nissan: respuestas UDS, KWP, larga, con sesión y sin permiso. */
     private fun module(body: String): String {
-        val r: List<Int>? = when (tx) {
+        val r: List<Int>? = if (vin != null && vinBy == "%03X:%s".format(tx, body)) (body.chunked(2).map { it.toInt(16) }.let { listOf(it[0] + 0x40) + it.drop(1) } + vin.map { it.code }) else when (tx) {
             0x740 -> when (body) { "3E00" -> listOf(0x7E, 0); "19020D" -> listOf(0x59, 2, 0xFF, 0x40, 0x35, 0x13, 0x09, 0x40, 0x40, 0x1F, 0x08); else -> null }
             0x742 -> when { body == "1003" -> { extended = true; listOf(0x50, 3, 0, 0x32, 1, 0xF4) }; body == "1001" -> { extended = false; listOf(0x50, 1, 0, 0x32, 1, 0xF4) }; body == "3E00" -> listOf(0x7E, 0); body == "19020D" && extended -> listOf(0x59, 2, 0xFF); else -> listOf(0x7F, body.take(2).toInt(16), if (body == "19020D") 0x7F else 0x11) }
             0x745 -> when (body) { "1800FF00" -> listOf(0x58, 1, 0xD0, 0x00, 0x20); else -> listOf(0x7F, body.take(2).toInt(16), 0x11) }
@@ -121,7 +121,7 @@ class SimulatedCar(
             3 -> dtcs(3, confirmed); 7 -> dtcs(7, pending); 10 -> dtcs(10, permanent)
             4 -> if (engineOn) listOf(0x7F, 4, 0x22) else { confirmed = emptyList(); pending = emptyList(); listOf(0x44) }
             6 -> selfTest(pid)
-            9 -> when (pid) { 2 -> vin?.let { listOf(0x49, 2, 1) + str(it, 17) }; 4 -> listOf(0x49, 4, 1) + "DEMO-CAL-2003".map { it.code } + List(3) { 0 }
+            9 -> when (pid) { 2 -> vin?.takeIf { vinBy == "7DF:0902" }?.let { listOf(0x49, 2, 1) + str(it, 17) }; 4 -> listOf(0x49, 4, 1) + "DEMO-CAL-2003".map { it.code } + List(3) { 0 }
                 6 -> listOf(0x49, 6, 1, 0x1A, 0x2B, 0x3C, 0x4D); 0x0A -> listOf(0x49, 0x0A, 1) + "ECM-Motor (demo)".map { it.code } + List(4) { 0 }; else -> null }
             else -> null
         }

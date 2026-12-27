@@ -41,13 +41,14 @@ sealed interface Screen {
 @Composable fun Root(e: Engine, start: Screen = Screen.Dash) {
     val s by e.settings.collectAsState(); val alert by e.alert.collectAsState()
     var stack by remember { mutableStateOf(if (start == Screen.Dash) listOf(start) else listOf(Screen.Dash, start)) }
-    val snack = remember { SnackbarHostState() }; val sc = rememberCoroutineScope()
+    val online by e.askOnline.collectAsState(); val snack = remember { SnackbarHostState() }; val sc = rememberCoroutineScope()
     val go: (Screen) -> Unit = { if (stack.last() != it) stack = stack + it }
     val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
     val say: (String) -> Unit = { m -> sc.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(m, duration = SnackbarDuration.Long) } }
     BackHandler(stack.size > 1, back)
     AutoTheme(s.theme) {
         val now = stack.last()
+        if (online) Ask("¿Identificar autos por internet?", "La app no conoce este VIN sin conexión. Puede consultarlo en vPIC, la base pública de la agencia de seguridad vial de EE. UU. Solo se envía el VIN. Se pregunta una vez y luego es automático.", "Identificar", onNo = { e.allowOnline(false) }) { e.allowOnline(true) }
         if (now == Screen.Hud) { Hud(e, back); return@AutoTheme }
         val tabs = listOf(Triple(Screen.Dash, Ic.gauge, "Tablero"), Triple(Screen.Diag, Ic.engine, "Diagnóstico"), Triple(Screen.Car, Ic.car, "Auto"), Triple(Screen.Trips, Ic.route, "Sesiones"), Triple(Screen.More, Ic.more, "Más"))
         Scaffold(snackbarHost = { SnackbarHost(snack) { d -> Snackbar(d, containerColor = LocalLook.current.high, contentColor = LocalLook.current.ink) } }, contentWindowInsets = WindowInsets.safeDrawing, bottomBar = {

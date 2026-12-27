@@ -62,7 +62,7 @@ class ScreensTest {
         assertEquals(setOf("P0301", "P0171"), c.gone.map { it.second }.toSet()); assertTrue("Airbag (probable)" !in s.first().systems)
     }
     @Test fun workshopScreens() {
-        on(); sim!!.engineOn = false; runBlocking { e.fullScan(); e.clearCodes(); e.fullScan(); e.checkAdapter(); e.readTests() }; assertTrue("[VIN oculto]" in e.log.text())
+        on(); sim!!.engineOn = false; runBlocking { e.fullScan(); e.clearCodes(); e.fullScan(); e.checkAdapter(); e.readTests() }; assertTrue("[VIN oculto" in e.log.text())
         e.editCar { it.copy(scans = listOf(it.scans.first(), it.scans.last { x -> x.action == "Escaneo completo" })) }; until("dos escaneos") { e.car.value!!.scans.size == 2 }
         var n by androidx.compose.runtime.mutableIntStateOf(0); val l = listOf(Screen.Tests to "33-autopruebas", Screen.Compare to "34-comparar", Screen.Adapter to "35-adaptador", Screen.Graphs to "36-elegir")
         ui.setContent { androidx.compose.runtime.key(n) { Root(e, l[n].first) } }; l.forEachIndexed { i, x -> n = i; ui.waitForIdle(); shot(x.second) }
@@ -80,12 +80,27 @@ class ScreensTest {
         val c = SimulatedCar(latencyMs = 3, vin = null).apply { engineOn = false }; var asked = 0; var dies = false
         val h = Engine(ctx) { _, _, _ -> object : ObdTransport by c { override val isDemo = false; override fun send(cmd: String, timeoutMs: Long): String { if (cmd == "0A") { asked++; throw ObdTimeout(cmd) }; if (dies && cmd == "ATSH740") throw AdapterStuck(); return c.send(cmd, timeoutMs) } } }
         h.set { it.copy(skipPermanent = false) }; h.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("conexión") { h.link.value is Link.On && h.values.value[0x0C] != null }
-        ui.setContent { Root(h, Screen.Diag) }; ui.onNodeWithText("Elige tu auto antes de escanear").assertExists(); shot("40-elige-auto")
+        ui.setContent { Root(h, Screen.Diag) }; until("sin VIN") { h.vinMissing.value }; ui.waitForIdle(); ui.onNodeWithText("El auto no entregó su VIN").assertExists(); shot("40-sin-vin")
         h.editCar { it.copy(make = "Nissan") }; until("marca") { h.car.value?.make == "Nissan" }
         val d = runBlocking { h.fullScan() }; assertEquals(2, d.report.confirmed!!.size); assertEquals(5, d.modules!!.modules.size); assertNull(d.report.permanent); assertTrue(h.settings.value.skipPermanent)
         runBlocking { h.scan() }; assertEquals(1, asked)
         dies = true; val cut = runBlocking { h.fullScan() }; assertEquals(2, cut.report.confirmed!!.size); assertTrue("se desconectó" in cut.modules!!.note)
         h.set { it.copy(skipPermanent = false) }; h.disconnect()
+    }
+    private fun withVin(v: String): Engine { val h = Engine(ctx) { _, _, _ -> object : ObdTransport by SimulatedCar(latencyMs = 3, vin = v) { override val isDemo = false } }; h.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("vin") { h.garage.value.current?.vin == v }; return h }
+    @Test fun vinNeverLandsOnAnotherMake() {
+        val g = Engine(ctx); g.addCar(); g.editCar { it.copy(make = "Citroën", model = "C5 Aircross") }
+        val h = withVin("3N1CC1AD0CK000000"); assertEquals(2, h.garage.value.cars.size); assertEquals("", h.garage.value.cars[0].vin); until("tiida") { h.car.value?.title == "Nissan Tiida 2012" }; h.disconnect()
+    }
+    @Test fun tiidaRecognisedByVin() {
+        val h = withVin("3N1CC1AD0CK000000"); until("modelo") { h.car.value?.title == "Nissan Tiida 2012" }; assertFalse(h.askOnline.value)
+        ui.setContent { Root(h, Screen.Car) }; ui.onNodeWithText("Reconocido por VIN: Nissan Tiida 2012").assertExists(); shot("41-tiida")
+        ui.onNodeWithText("Manual").performClick(); until("ficha") { h.car.value?.specs?.containsKey(Catalog.KEY) == true }; assertEquals("Nissan Tiida 2012", GarageStore(ctx.filesDir).load().current!!.title); h.disconnect()
+    }
+    @Test fun unknownVinAsksOnceBeforeUsingInternet() {
+        val h = withVin("1HGCM82633A004352"); until("pregunta") { h.askOnline.value }; ui.setContent { Root(h, Screen.Diag) }; ui.onNodeWithText("¿Identificar autos por internet?").assertExists()
+        h.allowOnline(false); assertFalse(h.askOnline.value); h.identify(); assertFalse("no insiste", h.askOnline.value); assertEquals(false, SettingsStore(ctx).load().vinOnline); h.disconnect()
+        ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).edit().remove("vinnet").commit()
     }
     @Test fun carSheet() {
         val m = Vpic.parse(javaClass.getResource("/vpic.json")!!.readText())
@@ -98,7 +113,7 @@ class ScreensTest {
     @Test fun dieselCitroen() {
         val d = Engine(ctx) { _, _, _ -> object : ObdTransport by SimulatedCar(latencyMs = 3, vin = "VR7ACYHZRML000000", diesel = true) { override val isDemo = false } }
         d.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("diésel") { d.car.value?.diesel == true && d.values.value[0x10] != null }
-        assertEquals("Citroën", d.car.value!!.title); until("sin estimación falsa") { Pids.L100 !in d.values.value && Pids.KW !in d.values.value }; d.disconnect()
+        until("reconocido por VIN") { d.car.value?.title?.startsWith("Citroën C5 Aircross") == true }; until("sin estimación falsa") { Pids.L100 !in d.values.value && Pids.KW !in d.values.value }; d.disconnect()
     }
     @Test fun catalog() {
         e.addCar(); e.editCar { it.copy(make = "Citroën", model = "C5 Aircross", year = "2021", vin = "VR7ACYHZRML000000") }

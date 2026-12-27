@@ -56,9 +56,10 @@ private fun savePhoto(c: Context, u: Uri): String {
         when (tab) {
             0 -> {
                 val v = Vin.decode(c.vin); val cat = remember(c.specs) { Catalog.of(c.specs) }; val us = c.specs - Catalog.KEY
-                if (cat == null) { Main("Buscar mi auto en el catálogo", Modifier.fillMaxWidth(), Ic.car) { go(Screen.Catalog) }; Soft("Autos homologados en Chile desde 1997. Funciona sin internet.") }
+                if (!demo) VinNotice(e, go)
+                if (cat == null) Second("Buscar en el catálogo", Modifier.fillMaxWidth(), Ic.car) { go(Screen.Catalog) }
                 else { cat.groups().forEach { s -> Heading(s.title); Panel { s.rows.forEach { Kv(it.label, it.value) } } }; Soft("Datos de homologación de la Subsecretaría de Transportes. Tu versión puede variar."); TextButton({ go(Screen.Catalog) }) { Text("Elegir otra versión") } }
-                if (v == null) { Soft("Falta el VIN, el número de chasis de 17 caracteres. Está en el padrón y al pie del parabrisas."); Main("Escribir el VIN", Modifier.fillMaxWidth(), Ic.edit) { go(Screen.EditCar) } }
+                if (v == null) { }
                 else {
                     if (us.isEmpty()) Second("Descargar ficha por VIN (EE. UU.)", Modifier.fillMaxWidth(), Ic.info, !busy) { askVin = true }
                     us["ErrorText"]?.takeIf { us["ErrorCode"] != "0" && Vpic.groups(us).sumOf { it.rows.size } < 12 }?.let { Text("La base de EE. UU. conoce poco de este auto. Usa el catálogo chileno.", color = k.warn) }
@@ -118,6 +119,23 @@ fun int(s: String) = s.filter { it.isDigit() }.take(7).toIntOrNull() ?: 0
         Soft("La cilindrada mejora el consumo y la potencia estimados.")
         Row(verticalAlignment = Alignment.CenterVertically) { Text("Motor diésel", Modifier.weight(1f)); Switch(x.diesel, { x = x.copy(diesel = it) }) }
         Field("Medida de neumáticos", x.tires) { x = x.copy(tires = it) }; Field("Aceite recomendado", x.oil) { x = x.copy(oil = it) }; Field("Notas", x.notes) { x = x.copy(notes = it) }
-        Main("Guardar datos", Modifier.fillMaxWidth(), enabled = vinOk) { e.editCar { o -> x.copy(id = o.id, photo = o.photo, scans = o.scans, maintenance = o.maintenance, ecu = o.ecu, specs = if (o.vin == x.vin) o.specs else o.specs.filterKeys { it == Catalog.KEY }, km = int(km), massKg = int(mass).takeIf { it > 300 } ?: 1400, displacementL = disp.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..12.0 } ?: 0.0) }; say("Datos guardados."); back() }
+        Main("Guardar datos", Modifier.fillMaxWidth(), enabled = vinOk) { e.editCar { o -> x.copy(id = o.id, photo = o.photo, scans = o.scans, maintenance = o.maintenance, ecu = o.ecu, specs = if (o.vin == x.vin) o.specs else o.specs.filterKeys { it == Catalog.KEY }, km = int(km), massKg = int(mass).takeIf { it > 300 } ?: 1400, displacementL = disp.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..12.0 } ?: 0.0) }; if (x.vin != c.vin) e.identify(); say("Datos guardados."); back() }
     }
+}
+
+/** Avisa solo lo que falta para reconocer el auto. Si el VIN bastó, no muestra nada. */
+@Composable fun VinNotice(e: Engine, go: (Screen) -> Unit) {
+    val car by e.car.collectAsState(); val l by e.link.collectAsState(); val missing by e.vinMissing.collectAsState(); val c = car; val k = LocalLook.current
+    if (c == null || c.vin.isBlank()) {
+        if (l !is Link.On) { Soft("Conecta el adaptador: la app lee el VIN y reconoce el auto sola."); return }
+        if (!missing) { Soft("Leyendo el VIN del auto…"); return }
+        Panel { Text("El auto no entregó su VIN", style = MaterialTheme.typography.titleSmall); Soft("Con el motor apagado y el contacto puesto, el escaneo completo lo busca en más módulos. Si no aparece, escríbelo una sola vez: está en el padrón y al pie del parabrisas."); Spacer(Modifier.height(8.dp)); Second("Escribir el VIN", Modifier.fillMaxWidth(), Ic.edit) { go(Screen.EditCar) } }
+        return
+    }
+    if (missing && l is Link.On) Soft("El auto conectado no entregó su VIN. Confirma que sea ${c.title}; si no, cámbialo en Mi garaje.")
+    if (Catalog.KEY in c.specs) return
+    val g = remember(c.vin, c.specs) { Identify.of(c) }
+    if (g != null && g.gearboxes.size > 1 && c.model.equals(g.model, true)) Panel { Text("Reconocido por VIN: ${c.title}", style = MaterialTheme.typography.titleSmall); Soft("El VIN no indica la caja de cambios. Elígela para completar la ficha.", Modifier.padding(bottom = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { g.gearboxes.sortedDescending().forEach { b -> Second(b, Modifier.weight(1f)) { e.chooseGearbox(b) } } } }
+    else if (c.make.isBlank()) Text("La app no reconoce la marca de este VIN. Elige el auto en el catálogo.", color = k.warn)
 }

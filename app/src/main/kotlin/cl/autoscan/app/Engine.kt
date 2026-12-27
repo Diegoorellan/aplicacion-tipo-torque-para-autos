@@ -45,6 +45,10 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     val tests = MutableStateFlow<List<SelfTest>?>(null)
     val adapter = MutableStateFlow<AdapterCheck?>(null)
     val rate = MutableStateFlow(0)
+    /** El auto conectado no entregó su VIN por ningún camino. */
+    val vinMissing = MutableStateFlow(false)
+    /** VIN que solo se puede identificar por internet y aún falta el permiso. */
+    val askOnline = MutableStateFlow(false)
     val log = TechLog()
     @Volatile private var halt = false
     val trip = MutableStateFlow<TripRecorder?>(null)
@@ -87,7 +91,7 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     private fun clear() { session = null; transport = null; opening = null; values.value = emptyMap(); synchronized(history) { history.clear() } }
 
     private suspend fun run(t: Target) {
-        var ever = false; var tries = 0
+        var ever = false; var tries = 0; var askVin = true
         while (currentCoroutineContext().isActive) {
             var why = "Se perdió la conexión con el adaptador."
             try {
@@ -98,8 +102,12 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
                 currentCoroutineContext().ensureActive()
                 session = s; supported.value = s.supported; monitor = AlertMonitor(); if (!ever) { diag.value = null; tests.value = null; adapter.value = null }
                 link.value = Link.On(tr.isDemo, s.limitedAdapter); if (!ever) LinkService.start(ctx); ever = true; tries = 0
-                val id = mutex.withLock { runCatching { s.vin() }.getOrNull() }
-                if (id != null) assignVin(id)
+                // Si buscar el VIN falla, no se repite al reconectar: podría ser justo lo que cuelga el adaptador.
+                if (askVin) {
+                    vinMissing.value = false
+                    val id = mutex.withLock { runCatching { if (s.isDemo) s.vin() else s.findVin() }.getOrNull() }
+                    if (id != null) { assignVin(id); identify() } else { askVin = false; vinMissing.value = !tr.isDemo }
+                }
                 // En diésel el consumo calculado por aire sería falso: se marca apenas el auto lo declara.
                 if (mutex.withLock { runCatching { s.isDiesel() }.getOrNull() } == true && car.value?.diesel != true) editCar { it.copy(diesel = true) }
                 poll(s)
@@ -163,9 +171,11 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
 
     fun stopScan() { halt = true }
     suspend fun fullScan(): Diag { halt = false
-        val make = if (isDemo) "Nissan" else car.value?.make.orEmpty()
         return try { withSession { s ->
             var d = scanNow(s)
+            // Con el motor apagado se puede preguntar el VIN a más módulos que al conectar.
+            if (vinMissing.value && !isDemo) runCatching { s.findVin() }.getOrNull()?.let { vinMissing.value = false; assignVin(it); identify() }
+            val make = if (isDemo) "Nissan" else car.value?.make.orEmpty()
             // Lo ya leído se muestra aunque el adaptador se caiga a mitad del escaneo.
             try { d = d.copy(modules = s.scanModules(make, { halt }) { i, n, name -> step.value = Step(i, n, name) }); step.value = null; if (!halt) d = permanent(s, d.copy(tests = s.selfTests())) }
             catch (e: IOException) { if (d.report.confirmed == null) throw e; if (d.modules == null) d = d.copy(modules = FullScan(emptyList(), 0, true, false, "El adaptador se desconectó durante el escaneo de módulos, así que solo se leyó el motor. Intenta otra vez.")) }
@@ -187,6 +197,7 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     }
     suspend fun console(c: String) = withSession { it.console(c) }
     suspend fun readEcu(): EcuInfo = withSession { it.ecuInfo() }.also { e ->
+        if (car.value?.vin.isNullOrBlank() && e.vin != null) assignVin(e.vin!!)
         editCar { c -> c.copy(vin = c.vin.ifBlank { e.vin.orEmpty() }, km = e.odometerKm?.toInt()?.takeIf { it > c.km } ?: c.km, ecu = buildMap {
             put("Protocolo", e.protocol); put("Adaptador", e.adapter); e.standard?.let { put("Norma OBD", it) }; e.fuel?.let { put("Combustible informado", it) }
             if (e.names.isNotEmpty()) put("Módulos", e.names.joinToString(", ")); if (e.calIds.isNotEmpty()) put("Calibración (CALID)", e.calIds.joinToString("\n")); if (e.cvns.isNotEmpty()) put("Verificación (CVN)", e.cvns.joinToString("\n"))
@@ -210,11 +221,25 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
         garage.update { g ->
             val known = g.cars.firstOrNull { it.vin == vin }; val cur = g.current
             when { known != null -> g.copy(currentId = known.id)
-                cur != null && cur.vin.isBlank() -> g.update(named(cur, vin))
+                cur != null && cur.vin.isBlank() && (cur.make.isBlank() || Vin.decode(vin)?.maker.let { it == null || Catalog.fold(it) == Catalog.fold(cur.make) }) -> g.update(named(cur, vin))
                 else -> named(Car(UUID.randomUUID().toString()), vin).let { g.update(it).copy(currentId = it.id) } }
         }
         store.save(garage.value)
     }
+    /** Reconoce marca, modelo, año y motor desde el VIN. Primero sin internet; si no alcanza, en la base oficial, con permiso dado una sola vez. */
+    fun identify() {
+        if (isDemo) return
+        val c = car0() ?: return
+        if (!Vin.isValid(c.vin)) return
+        editCar { it.identified() }
+        val n = car0() ?: return
+        if (n.model.isNotBlank() || (n.specs - Catalog.KEY).isNotEmpty()) return
+        when (settings.value.vinOnline) { true -> scope.launch { runCatching { fetchSpecs(n.vin) } }; null -> askOnline.value = true; false -> {} }
+    }
+    private fun car0() = garage.value.current
+    fun allowOnline(ok: Boolean) { askOnline.value = false; set { it.copy(vinOnline = ok) }; if (ok) identify() }
+    fun chooseGearbox(box: String) = editCar { it.identified(box) }
+
     fun useCatalog(v: CatalogCar) = editCar { it.withCatalog(v) }
     suspend fun fetchSpecs(vin: String) {
         val m = withContext(io) {
@@ -223,7 +248,7 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
             try { if (c.responseCode != 200) throw IOException("La base de datos respondió ${c.responseCode}. Intenta más tarde."); Vpic.parse(c.inputStream.bufferedReader().readText()) }
             catch (e: org.json.JSONException) { throw IOException("La base de datos entregó una respuesta que no se pudo leer.") } finally { c.disconnect() }
         }
-        editCar { it.copy(vin = vin).withSpecs(m) }
+        editCar { c -> c.copy(vin = vin).withSpecs(m).identified() }
     }
 
     // --- Viajes y rendimiento ---

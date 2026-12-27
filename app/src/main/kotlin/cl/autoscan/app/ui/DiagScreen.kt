@@ -69,7 +69,7 @@ fun faults(n: Int) = if (n == 1) "1 falla" else "$n fallas"
             Soft("${if (x.modules != null) "Escaneo completo" else "Solo motor"}, ${date(x.at)}")
             if (x.report.incomplete) Text("El adaptador perdió parte de la respuesta: podrían faltar códigos. Vuelve a escanear.", color = k.warn)
         }
-        if (x?.demo != true && (l as? Link.On)?.demo != true && car?.make.isNullOrBlank()) Table { Line({ go(Screen.Catalog) }) { Column(Modifier.weight(1f)) { Text("Elige tu auto antes de escanear", style = MaterialTheme.typography.titleSmall); Text("Sin la marca, la app no sabe dónde buscar el ABS, el airbag y los demás módulos.", style = MaterialTheme.typography.labelSmall, color = k.soft) }; Text("Elegir", style = MaterialTheme.typography.labelLarge) } }
+        if ((l as? Link.On)?.demo == false) VinNotice(e, go)
         val run = step
         (e.simulator)?.takeIf { l is Link.On }?.let { sim -> var run by remember { mutableStateOf(sim.engineOn) }
                 Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Text("Motor simulado encendido", Modifier.weight(1f)); Switch(run, { run = it; sim.engineOn = it }) } }

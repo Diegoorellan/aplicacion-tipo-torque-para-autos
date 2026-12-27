@@ -110,8 +110,8 @@ import kotlinx.coroutines.*
         if (l !is Link.On) Soft("Conecta el auto para usarla."); log.forEach { (a, b) -> Panel { Text(a, style = digits(20), color = LocalLook.current.needle); Text(b, style = digits(18)) } } } }
 
 @Composable fun About(back: () -> Unit) = Page("Acerca de", back) {
-    Text("AutoScan Pro 2.0.1", style = MaterialTheme.typography.headlineSmall)
+    Text("AutoScan Pro 2.1", style = MaterialTheme.typography.headlineSmall)
     Heading("Qué hace"); Soft("Lee las fallas del motor y de los demás módulos que respondan, las autopruebas y los sensores en vivo. No programa módulos ni modifica la configuración del auto. Borrar los códigos del motor es lo único que cambia algo.")
     Heading("Límites"); Soft("Qué módulos se pueden leer depende del auto y del adaptador. En muchos Peugeot y Citroën, el ABS y el airbag usan pines del conector que un adaptador común no conecta. Que un módulo no aparezca no significa que esté sano. No reemplaza el equipo de la marca, y las causas de cada falla son orientativas.")
-    Heading("Privacidad"); Soft("Todo queda en tu teléfono, sin cuentas ni publicidad. El VIN solo se envía a vPIC si descargas la ficha técnica. Si buscas un código en internet, se envían el código y el nombre del auto a tu buscador.")
+    Heading("Privacidad"); Soft("Todo queda en tu teléfono, sin cuentas ni publicidad. El VIN solo se envía a vPIC si lo autorizas o si descargas la ficha técnica. Si buscas un código en internet, se envían el código y el nombre del auto a tu buscador.")
     Heading("Licencias"); Soft("Tipografía Saira, de Omnibus-Type, con licencia SIL Open Font 1.1. Datos de vehículos: nómina de homologación del 3CV, Subsecretaría de Transportes de Chile (noviembre de 2026), y vPIC, NHTSA. Direcciones de módulos contrastadas con opendbc y arduino-psa-diag.") }

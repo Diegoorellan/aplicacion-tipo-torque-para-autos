@@ -64,7 +64,7 @@ class ModulesTest {
         assertEquals(listOf("Motor" to "P0301"), c.gone); assertEquals(listOf("Motor" to "P0171"), c.new); assertEquals(listOf("Motor" to "P0420"), c.same); assertEquals(listOf("ABS"), c.notCompared)
     }
     @Test fun adapterCheck() { val a = open(off()).checkAdapter(); assertTrue(a.fullScan == true && a.longReplies); assertTrue(a.msPerRead > 0); assertFalse(open(off(true)).checkAdapter().longReplies) }
-    @Test fun logHidesTheVin() { val s = open(SimulatedCar()); s.vin(); val l = s.log.text(); assertTrue("[VIN oculto]" in l && "010C" in l); assertFalse("484743" in l) }
+    @Test fun logHidesTheVin() { val s = open(SimulatedCar()); s.vin(); val l = s.log.text(); assertTrue("[VIN oculto" in l && "010C" in l); assertFalse("484743" in l) }
     @Test fun scanWithModulesSurvivesSaving() {
         val d = Files.createTempDirectory("m").toFile(); GarageStore(d).save(Garage(listOf(Car("1", scans = listOf(ScanRecord(1, listOf("P0301"), "x", "", false, mapOf("ABS" to listOf("C0035-13"), "Tablero" to emptyList()))))), "1"))
         assertEquals(mapOf("ABS" to listOf("C0035-13"), "Tablero" to emptyList()), GarageStore(d).load().current!!.scans[0].modules)

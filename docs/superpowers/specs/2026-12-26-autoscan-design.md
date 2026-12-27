@@ -16,7 +16,7 @@
 ## No objetivos
 Escritura/programación de módulos; cuentas, anuncios, pagos.
 ## Reglas
-El VIN solo se envía a vPIC para consultar la ficha, con aviso. Los valores estimados se rotulan como estimados. Nunca mostrar datos demo como reales.
+El VIN solo se envía a vPIC para consultar la ficha, con aviso o con el permiso que se pide una vez. Los valores estimados se rotulan como estimados. Nunca mostrar datos demo como reales.
 ## Versión 2.0 (aprobada el 27-12-2026)
 - **Escaneo completo:** consulta por dirección cada módulo de la marca y muestra sus fallas. Solo lectura: `3E00`, sesión (`1003`/`1081`/`10C0`), `19020D`, `1800FF00`, `17FF00`. Exige RPM y velocidad confirmadas en 0, CAN de 11 bits, y restaura el adaptador al terminar.
 - Un módulo que no responde, rechaza o llega cortado nunca se muestra como "sin fallas".
@@ -25,3 +25,7 @@ El VIN solo se envía a vPIC para consultar la ficha, con aviso. Los valores est
 - Diseño sobrio: tono neutro, tablas compactas, color solo para avisos.
 - Límite conocido: en muchos PSA los módulos de carrocería y chasis están en los pines 3 y 8, fuera del alcance de un ELM327 común.
 - Fuera de alcance: programar módulos o llaves y borrar fallas de airbag, ABS u otros módulos.
+## Versión 2.1 (pedido del 27-12-2026: "que detecte por VIN, y no manual")
+- El VIN se busca al conectar por `0902`, `22F190`, `1A90` y `2181`, en el motor y, con el motor apagado, en otros módulos. Se rinde al primer silencio del adaptador.
+- `Identify` reconoce sin internet solo patrones comprobados; el resto se consulta en vPIC con un permiso único.
+- Solo se pregunta lo que el VIN no trae (caja de cambios). Nunca se reemplaza lo que la persona escribió o eligió.

@@ -30,6 +30,9 @@ class HangingCloneTest {
         assertEquals(5, s.scanModules("Nissan").modules.size)
     }
     @Test fun silenceOnPendingCodesIsIncompleteNotClean() { val r = HangingClone(off(), setOf("07")).session().readDtcs(false); assertEquals(2, r.confirmed!!.size); assertNull(r.pending); assertTrue(r.incomplete) }
+    @Test fun silenceOnTheVinGivesUpAtOnce() {
+        for (h in listOf("0902", "22F190")) { val c = HangingClone(SimulatedCar(clone = true, vin = null).apply { engineOn = false }, setOf(h)); val s = c.session(); assertNull(s.findVin()); assertEquals(h, 1, c.seen.count { it == h }); assertFalse("ATSH745" in c.seen); assertEquals(60.0, s.read(0x05)!!, 0.0) }
+    }
     @Test fun silenceWhileConnecting() { val s = HangingClone(off(), setOf("ATDPN", "ATAT1")).session(); assertEquals(6, s.protocol); assertNotNull(s.read(0x05)) }
     @Test fun deadAdapterSaysSo() { val s = HangingClone(off(), setOf("0A"), dead = true).session(); s.readDtcs(); assertThrows(AdapterStuck::class.java) { s.checkAdapter() } }
     @Test fun nonCanCarIsNotBlamedOnTheAdapter() {

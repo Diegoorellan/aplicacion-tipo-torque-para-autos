@@ -20,10 +20,12 @@ interface ObdTransport : Closeable {
 class TechLog(private val max: Int = 3000) {
     private val lines = ArrayDeque<String>(); private val t0 = System.nanoTime()
     @Synchronized fun add(cmd: String, reply: String) {
-        val private = cmd.startsWith("0902") || cmd.startsWith("22F190")
-        val r = if (private) "[VIN oculto]" else reply.replace('\r', ' ').replace('\n', ' ').trim().replace(Regex(" +"), " ")
+        // Se deja ver un "sin datos" o un rechazo, que es lo útil, y se oculta todo lo que pueda traer parte del VIN.
+        val hex = reply.count { it in '0'..'9' || it in 'A'..'F' }
+        val r = if (PRIVATE.any(cmd::startsWith) && hex > 14) "[VIN oculto, ${hex / 2} bytes]" else reply.replace('\r', ' ').replace('\n', ' ').trim().replace(Regex(" +"), " ")
         lines += "%8d ms  %s -> %s".format((System.nanoTime() - t0) / 1_000_000, cmd, r); while (lines.size > max) lines.removeFirst()
     }
+    private companion object { val PRIVATE = listOf("0902", "22F190", "1A90", "2181") }
     @Synchronized fun text() = lines.joinToString("\n")
 }
 class LogTransport(private val t: ObdTransport, private val log: TechLog) : ObdTransport by t {

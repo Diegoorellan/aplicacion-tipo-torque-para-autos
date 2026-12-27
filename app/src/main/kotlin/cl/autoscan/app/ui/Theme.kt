@@ -14,6 +14,8 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
+import android.content.res.Configuration
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.sp
 import cl.autoscan.app.R
 
@@ -32,21 +34,30 @@ val LOOKS = listOf(
 val LocalLook = staticCompositionLocalOf { LOOKS[0] }
 
 @OptIn(ExperimentalTextApi::class)
-private fun saira(w: Int, width: Float) = Font(R.font.saira, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w), FontVariation.width(width)))
+private fun saira(w: Int, width: Float, real: Int = w) = Font(R.font.saira, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(real), FontVariation.width(width)))
 /** Texto: ancho normal. Cifras: condensada, para que un número grande quepa sin achicarse. */
-val Body = FontFamily(saira(400, 95f), saira(500, 95f), saira(600, 95f))
-val Digits = FontFamily(saira(400, 72f), saira(500, 72f), saira(600, 72f))
+private fun family(width: Float, bold: Boolean) = if (bold) FontFamily(saira(400, width, 400), saira(500, width, 420), saira(600, width, 450)) else FontFamily(saira(400, width), saira(500, width), saira(600, width))
+var Body = family(95f, false); private set
+var Digits = family(72f, false); private set
+private var boldNow = false
+/** Con la negrita del sistema, Android 16 y posteriores suman 300 al grosor pedido, y Compose sumaba lo suyo: quedaba en 900. Aquí parte más fino y queda cerca de 700. */
+private fun useBold(b: Boolean) { if (b != boldNow) { boldNow = b; Body = family(95f, b); Digits = family(72f, b) } }
 fun digits(size: Int, w: Int = 500) = TextStyle(fontFamily = Digits, fontWeight = FontWeight(w), fontSize = size.sp, lineHeight = (size * 1.05).sp, fontFeatureSettings = "tnum",
     platformStyle = PlatformTextStyle(includeFontPadding = false), lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 
 @Composable fun AutoTheme(id: String, content: @Composable () -> Unit) {
     val k = LOOKS.firstOrNull { it.id == id } ?: LOOKS[0]
+    val ctx = LocalContext.current; val conf = LocalConfiguration.current
+    val bold = android.os.Build.VERSION.SDK_INT >= 36 && conf.fontWeightAdjustment in 1..1000
+    useBold(bold)
+    val system = LocalFontFamilyResolver.current
+    val resolver = remember(bold, ctx, system) { if (!bold) system else createFontFamilyResolver(ctx.createConfigurationContext(Configuration(conf).apply { fontWeightAdjustment = 0 })) }
     val cs = (if (k.light) lightColorScheme() else darkColorScheme()).copy(primary = k.needle, onPrimary = k.onNeedle, background = k.bg, onBackground = k.ink, surface = k.bg, onSurface = k.ink, surfaceVariant = k.panel, onSurfaceVariant = k.soft,
         surfaceContainer = k.panel, surfaceContainerHigh = k.panel, surfaceContainerHighest = k.high, surfaceContainerLow = k.panel, secondaryContainer = k.high, onSecondaryContainer = k.ink, outline = k.line, outlineVariant = k.line, error = k.bad, onError = k.bg)
     fun t(s: Int, w: Int, lh: Int) = TextStyle(fontFamily = Body, fontWeight = FontWeight(w), fontSize = s.sp, lineHeight = lh.sp)
     val ty = Typography(headlineLarge = t(26, 600, 31), headlineMedium = t(21, 600, 26), headlineSmall = t(19, 600, 24), titleLarge = t(17, 600, 22), titleMedium = t(16, 600, 21), titleSmall = t(14, 600, 19),
         bodyLarge = t(16, 400, 23), bodyMedium = t(14, 400, 19), bodySmall = t(13, 400, 18), labelLarge = t(15, 600, 20), labelMedium = t(13, 500, 17), labelSmall = t(12, 500, 15))
-    CompositionLocalProvider(LocalLook provides k) { MaterialTheme(cs, typography = ty) { Surface(color = k.bg, contentColor = k.ink, content = content) } }
+    CompositionLocalProvider(LocalLook provides k, LocalFontFamilyResolver provides resolver) { MaterialTheme(cs, typography = ty) { Surface(color = k.bg, contentColor = k.ink, content = content) } }
 }
 
 object Ic {
