@@ -20,7 +20,7 @@ data class Car(
     val scans: List<ScanRecord> = emptyList(), val maintenance: List<Maintenance> = emptyList(),
 ) {
     val title get() = name.ifBlank { listOf(make, model, year).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Mi auto" } }
-    fun withSpecs(m: Map<String, String>): Car = copy(specs = m,
+    fun withSpecs(m: Map<String, String>): Car = copy(specs = specs.filterKeys { it == Catalog.KEY } + m,
         make = make.ifBlank { m["Make"].orEmpty().lowercase().replaceFirstChar { it.uppercase() }.let { if (it.length <= 3) it.uppercase() else it } }, model = model.ifBlank { m["Model"].orEmpty() }, year = year.ifBlank { m["ModelYear"].orEmpty() },
         engine = engine.ifBlank { listOfNotNull(m["DisplacementL"]?.let { Vpic.value("DisplacementL", it) + " L" }, m["EngineCylinders"]?.let { "$it cil." }).joinToString(", ") },
         displacementL = if (displacementL > 0) displacementL else m["DisplacementL"]?.toDoubleOrNull() ?: 0.0,

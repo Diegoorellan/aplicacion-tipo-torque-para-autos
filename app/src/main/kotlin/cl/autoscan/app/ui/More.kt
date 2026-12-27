@@ -110,8 +110,8 @@ import kotlinx.coroutines.*
         if (l !is Link.On) Soft("Conecta el auto para usarla."); log.forEach { (a, b) -> Panel { Text(a, style = digits(20), color = LocalLook.current.needle); Text(b, style = digits(18)) } } } }
 
 @Composable fun About(back: () -> Unit) = Page("Acerca de", back) {
-    Text("AutoScan Pro 1.1", style = MaterialTheme.typography.headlineSmall)
+    Text("AutoScan Pro 1.2", style = MaterialTheme.typography.headlineSmall)
     Heading("Qué hace"); Soft("Lee y borra códigos de falla y muestra los datos que el auto entrega por el estándar OBD2. No programa módulos ni modifica la configuración del auto. Borrar códigos es lo único que cambia algo.")
     Heading("Límites"); Soft("Los frenos ABS, los airbags y otros sistemas usan protocolos propios de cada marca y no aparecen aquí. Las causas de cada falla son orientativas.")
     Heading("Privacidad"); Soft("Todo queda en tu teléfono, sin cuentas ni publicidad. El VIN solo se envía a vPIC si descargas la ficha técnica. Si buscas un código en internet, se envían el código y el nombre del auto a tu buscador.")
-    Heading("Licencias"); Soft("Tipografía Saira, de Omnibus-Type, con licencia SIL Open Font 1.1. Datos de vehículos: vPIC, NHTSA.") }
+    Heading("Licencias"); Soft("Tipografía Saira, de Omnibus-Type, con licencia SIL Open Font 1.1. Datos de vehículos: nómina de homologación del 3CV, Subsecretaría de Transportes de Chile (noviembre de 2026), y vPIC, NHTSA.") }

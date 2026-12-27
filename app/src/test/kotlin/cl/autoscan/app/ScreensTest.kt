@@ -63,6 +63,18 @@ class ScreensTest {
         d.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("diésel") { d.car.value?.diesel == true && d.values.value[0x10] != null }
         assertEquals("Citroën", d.car.value!!.title); until("sin estimación falsa") { Pids.L100 !in d.values.value && Pids.KW !in d.values.value }; d.disconnect()
     }
+    @Test fun catalog() {
+        e.addCar(); e.editCar { it.copy(make = "Citroën", model = "C5 Aircross", year = "2021", vin = "VR7ACYHZRML000000") }
+        ui.setContent { Root(e, Screen.Catalog) }
+        ui.waitUntil(20000) { ui.onAllNodesWithText("Citroën C5 Aircross 1.5 Diesel CVA8 STT").fetchSemanticsNodes().isNotEmpty() }; shot("23-catalogo")
+        ui.onNodeWithText("Citroën C5 Aircross 1.5 Diesel CVA8 STT").performClick(); ui.onNodeWithText("Usar esta ficha").performClick()
+        until("ficha") { e.car.value?.diesel == true }; assertEquals("235/55 R18", GarageStore(ctx.filesDir).load().current!!.tires)
+    }
+    @Test fun catalogSheet() {
+        e.addCar(); e.editCar { it.copy(year = "2021").withCatalog(Catalog.search("c5 aircross 1.5 diesel cva8").first()) }
+        ui.setContent { Root(e, Screen.Car) }; ui.onNodeWithText("Ficha del fabricante").assertExists(); shot("24-ficha-chile")
+    }
+    @Test fun catalogMakes() { e.addCar(); ui.setContent { Root(e, Screen.Catalog) }; ui.waitUntil(20000) { ui.onAllNodesWithText("Toyota").fetchSemanticsNodes().isNotEmpty() }; shot("25-marcas") }
     @Test fun failure() { e.connect(Target.Wifi("192.168.0.10", 35000)); until("falla") { e.link.value is Link.Failed }; ui.setContent { Root(e, Screen.Connect) }; ui.onNodeWithText("No se pudo conectar").assertExists(); shot("08-conexion") }
     @Test fun reconnects() { on(); sim!!.broken = true; until("reintento") { e.link.value is Link.Retrying }; assertTrue(e.values.value.isEmpty()); until("vuelve") { e.link.value is Link.On } }
     @Test fun otherScreens() {

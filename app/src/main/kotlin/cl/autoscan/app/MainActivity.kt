@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
 
 sealed interface Screen {
     data object Dash : Screen; data object Diag : Screen; data object Car : Screen; data object Trips : Screen; data object More : Screen
-    data object Connect : Screen; data object Hud : Screen; data object Tiles : Screen; data object Codes : Screen; data object EditCar : Screen; data object Accel : Screen
+    data object Connect : Screen; data object Hud : Screen; data object Tiles : Screen; data object Codes : Screen; data object EditCar : Screen; data object Catalog : Screen; data object Accel : Screen
     data object Themes : Screen; data object Alerts : Screen; data object Console : Screen; data object About : Screen; data class Chart(val id: Int) : Screen
 }
 
@@ -58,7 +58,7 @@ sealed interface Screen {
                 Text(a.text, Modifier.fillMaxWidth().background(LocalLook.current.bad).clickable(onClickLabel = "Cerrar alerta") { e.alert.value = null }.padding(20.dp, 14.dp), color = LocalLook.current.bg, style = MaterialTheme.typography.titleMedium) }
             when (now) {
                 Screen.Dash -> Dash(e, go); Screen.Diag -> DiagScreen(e, go, say); Screen.Car -> CarScreen(e, go, say); Screen.Trips -> TripsScreen(e, go); Screen.More -> MoreScreen(e, go)
-                Screen.Connect -> Connect(e, back); Screen.Tiles -> TilePicker(e, back); Screen.Codes -> Codes(e, back); Screen.EditCar -> EditCar(e, back, say); Screen.Accel -> Accel(e, back)
+                Screen.Connect -> Connect(e, back); Screen.Tiles -> TilePicker(e, back); Screen.Codes -> Codes(e, back); Screen.EditCar -> EditCar(e, back, say); Screen.Catalog -> CatalogScreen(e, back, say); Screen.Accel -> Accel(e, back)
                 Screen.Themes -> Themes(e, back); Screen.Alerts -> Alerts(e, back); Screen.Console -> Console(e, back); Screen.About -> About(back); is Screen.Chart -> Chart(e, now.id, back); Screen.Hud -> {}
             } } }
     }

@@ -176,6 +176,7 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
         }
         store.save(garage.value)
     }
+    fun useCatalog(v: CatalogCar) = editCar { it.withCatalog(v) }
     suspend fun fetchSpecs(vin: String) {
         val m = withContext(io) {
             val c = URL(Vpic.url(vin)).openConnection() as HttpURLConnection

@@ -55,15 +55,18 @@ private fun savePhoto(c: Context, u: Uri): String {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (tab) {
             0 -> {
-                val v = Vin.decode(c.vin)
+                val v = Vin.decode(c.vin); val cat = remember(c.specs) { Catalog.of(c.specs) }; val us = c.specs - Catalog.KEY
+                if (cat == null) { Main("Buscar mi auto en el catálogo", Modifier.fillMaxWidth(), Ic.car) { go(Screen.Catalog) }; Soft("Autos homologados en Chile desde 1997. Funciona sin internet.") }
+                else { cat.groups().forEach { s -> Heading(s.title); Panel { s.rows.forEach { Kv(it.label, it.value) } } }; Soft("Datos de homologación de la Subsecretaría de Transportes. Tu versión puede variar."); TextButton({ go(Screen.Catalog) }) { Text("Elegir otra versión") } }
                 if (v == null) { Soft("Falta el VIN, el número de chasis de 17 caracteres. Está en el padrón y al pie del parabrisas."); Main("Escribir el VIN", Modifier.fillMaxWidth(), Ic.edit) { go(Screen.EditCar) } }
                 else {
-                    if (c.specs.isEmpty()) Main("Descargar ficha técnica", Modifier.fillMaxWidth(), Ic.info, !busy) { askVin = true }
-                    c.specs["ErrorText"]?.takeIf { c.specs["ErrorCode"] != "0" && Vpic.groups(c.specs).sumOf { it.rows.size } < 12 }?.let { Text("La base de datos conoce poco de este auto: es de EE. UU. y cubre menos otros mercados. Completa lo que falte a mano.", color = k.warn) }
-                    Vpic.groups(c.specs).forEach { s -> Heading(s.title); Panel { s.rows.forEach { Kv(it.label, it.value) } } }
+                    if (us.isEmpty()) Second("Descargar ficha por VIN (EE. UU.)", Modifier.fillMaxWidth(), Ic.info, !busy) { askVin = true }
+                    us["ErrorText"]?.takeIf { us["ErrorCode"] != "0" && Vpic.groups(us).sumOf { it.rows.size } < 12 }?.let { Text("La base de EE. UU. conoce poco de este auto. Usa el catálogo chileno.", color = k.warn) }
+                    if (cat != null && us.isNotEmpty()) Heading("Ficha por VIN, base de EE. UU.")
+                    Vpic.groups(us).forEach { s -> Heading(s.title); Panel { s.rows.forEach { Kv(it.label, it.value) } } }
                     Heading("Lo que dice el VIN"); Panel { Kv("VIN", v.vin); v.maker?.let { Kv("Marca", it) }; v.country?.let { Kv("Fabricado en", it) }; v.region?.let { Kv("Región", it) }; v.year?.let { Kv("Año probable", "$it") }; Kv("Planta", v.plant.toString()); Kv("Número de serie", v.serial)
                         if (v.region == "Norteamérica") Kv("Dígito verificador", if (v.checkOk) "Correcto" else "No coincide, revisa el VIN") }
-                    if (c.specs.isNotEmpty()) TextButton({ askVin = true }) { Text("Actualizar ficha técnica") }
+                    if (us.isNotEmpty()) TextButton({ askVin = true }) { Text("Actualizar ficha técnica") }
                 }
                 val mine = listOf("Color" to c.color, "Neumáticos" to c.tires, "Aceite" to c.oil, "Notas" to c.notes).filter { it.second.isNotBlank() }
                 if (mine.isNotEmpty()) { Heading("Mis datos"); Panel { mine.forEach { Kv(it.first, it.second) } } }
@@ -115,6 +118,6 @@ fun int(s: String) = s.filter { it.isDigit() }.take(7).toIntOrNull() ?: 0
         Soft("La cilindrada mejora el consumo y la potencia estimados.")
         Row(verticalAlignment = Alignment.CenterVertically) { Text("Motor diésel", Modifier.weight(1f)); Switch(x.diesel, { x = x.copy(diesel = it) }) }
         Field("Medida de neumáticos", x.tires) { x = x.copy(tires = it) }; Field("Aceite recomendado", x.oil) { x = x.copy(oil = it) }; Field("Notas", x.notes) { x = x.copy(notes = it) }
-        Main("Guardar datos", Modifier.fillMaxWidth(), enabled = vinOk) { e.editCar { o -> x.copy(id = o.id, photo = o.photo, scans = o.scans, maintenance = o.maintenance, ecu = o.ecu, specs = if (o.vin == x.vin) o.specs else emptyMap(), km = int(km), massKg = int(mass).takeIf { it > 300 } ?: 1400, displacementL = disp.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..12.0 } ?: 0.0) }; say("Datos guardados."); back() }
+        Main("Guardar datos", Modifier.fillMaxWidth(), enabled = vinOk) { e.editCar { o -> x.copy(id = o.id, photo = o.photo, scans = o.scans, maintenance = o.maintenance, ecu = o.ecu, specs = if (o.vin == x.vin) o.specs else o.specs.filterKeys { it == Catalog.KEY }, km = int(km), massKg = int(mass).takeIf { it > 300 } ?: 1400, displacementL = disp.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..12.0 } ?: 0.0) }; say("Datos guardados."); back() }
     }
 }
