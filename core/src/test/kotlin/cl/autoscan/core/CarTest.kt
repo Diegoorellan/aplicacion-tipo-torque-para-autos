@@ -14,6 +14,8 @@ class CarTest {
         assertEquals("Nissan", Vin.decode("3N1AB7AP8HY250000")!!.maker); assertEquals("México", Vin.decode("3N1AB7AP8HY250000")!!.country)
         assertEquals("Chery", Vin.decode("LVVDB11B0ND000001")!!.maker); assertEquals("Hyundai", Vin.decode("KMHCT41BAHU123456")!!.maker); assertEquals("Corea del Sur", Vin.decode("KMHCT41BAHU123456")!!.country)
         assertEquals("Chevrolet", Vin.decode("9BGKS48U0JG123456")!!.maker); assertEquals("Brasil", Vin.decode("9BGKS48U0JG123456")!!.country)
+        val c5 = Vin.decode("VR7ACYHZRML000000")!!
+        assertEquals("Citroën", c5.maker); assertEquals("Francia", c5.country); assertNull(c5.year); assertEquals("Nissan", Vin.decode("3N1BC1CP0CK200000")!!.maker)
         assertNull(Vin.decode("1HGCM82633A00435")); assertNull(Vin.decode("IOQ45678901234567")); assertFalse(Vin.isValid("00000000000000000"))
     }
     @Test fun specs() {

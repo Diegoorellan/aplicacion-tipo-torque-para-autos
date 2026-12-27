@@ -58,6 +58,11 @@ class ScreensTest {
         ui.onNodeWithText("Mantención").performClick(); ui.onNodeWithText("Vencida").assertExists(); shot("07-mantencion")
     }
     @Test fun realCarIsSavedByVin() { on(Target.Bt("00:11:22:33:44:55", "OBDII")); until("vin") { e.garage.value.current?.vin == "1HGCM82633A004352" }; runBlocking { e.readEcu() }; assertEquals("Gasolina", e.garage.value.current!!.ecu["Combustible informado"]); assertEquals(1, GarageStore(ctx.filesDir).load().cars.size) }
+    @Test fun dieselCitroen() {
+        val d = Engine(ctx) { _, _, _ -> object : ObdTransport by SimulatedCar(latencyMs = 3, vin = "VR7ACYHZRML000000", diesel = true) { override val isDemo = false } }
+        d.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("diésel") { d.car.value?.diesel == true && d.values.value[0x10] != null }
+        assertEquals("Citroën", d.car.value!!.title); until("sin estimación falsa") { Pids.L100 !in d.values.value && Pids.KW !in d.values.value }; d.disconnect()
+    }
     @Test fun failure() { e.connect(Target.Wifi("192.168.0.10", 35000)); until("falla") { e.link.value is Link.Failed }; ui.setContent { Root(e, Screen.Connect) }; ui.onNodeWithText("No se pudo conectar").assertExists(); shot("08-conexion") }
     @Test fun reconnects() { on(); sim!!.broken = true; until("reintento") { e.link.value is Link.Retrying }; assertTrue(e.values.value.isEmpty()); until("vuelve") { e.link.value is Link.On } }
     @Test fun otherScreens() {

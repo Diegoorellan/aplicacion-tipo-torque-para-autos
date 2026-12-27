@@ -104,6 +104,9 @@ class ObdSession(private val t: ObdTransport) {
         return Readiness(all.any { it.bytes[2] and 0x80 != 0 }, all.sumOf { it.bytes[2] and 0x7F }, diesel, m)
     }
 
+    /** Lo que declara el propio auto; null si no lo informa. */
+    fun isDiesel(): Boolean? = (if (0x51 in supported) raw1(0x51)?.takeIf { it != 0 } else null)?.let { it in setOf(4, 19, 23) } ?: readiness()?.diesel
+
     fun freezeFrame(): FreezeFrame? {
         val c = obd("020200").forMode(2).firstOrNull { it.bytes.size >= 5 && it.bytes[1] == 2 } ?: return null
         if (c.bytes[3] == 0 && c.bytes[4] == 0) return null

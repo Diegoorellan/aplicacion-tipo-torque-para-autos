@@ -24,7 +24,8 @@ object Vin {
         if (!isValid(v)) return null
         val w = v.take(3)
         return VinInfo(v, MAKERS[w] ?: MAKERS[w.take(2)], country(v), when (v[0]) { in 'A'..'C' -> "África"; in 'H'..'R' -> "Asia"; in 'S'..'Z' -> "Europa"; in '1'..'5', '7' -> "Norteamérica"; '6' -> "Oceanía"; else -> "Sudamérica" },
-            year(v), checkDigit(v) == v[8], w, v.substring(3, 8), v[10], v.substring(11))
+            // Peugeot, Citroën, DS y Renault no codifican el año en el VIN de forma confiable.
+            if (v.startsWith("VF") || v.startsWith("VR")) null else year(v), checkDigit(v) == v[8], w, v.substring(3, 8), v[10], v.substring(11))
     }
 
     private fun country(v: String): String? {

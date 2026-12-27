@@ -92,6 +92,8 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
                 link.value = Link.On(tr.isDemo, s.limitedAdapter); if (!ever) LinkService.start(ctx); ever = true; tries = 0
                 val id = mutex.withLock { runCatching { s.vin() }.getOrNull() }
                 if (id != null) assignVin(id)
+                // En diésel el consumo calculado por aire sería falso: se marca apenas el auto lo declara.
+                if (mutex.withLock { runCatching { s.isDiesel() }.getOrNull() } == true && car.value?.diesel != true) editCar { it.copy(diesel = true) }
                 poll(s)
             } catch (e: CancellationException) { throw e }
             catch (e: SecurityException) { why = "Falta el permiso de Bluetooth (Dispositivos cercanos)."; ever = false }
@@ -163,13 +165,14 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     fun addCar() { garage.update { g -> Car(UUID.randomUUID().toString()).let { g.update(it).copy(currentId = it.id) } }; store.save(garage.value) }
     fun pickCar(id: String) { garage.update { it.copy(currentId = id) }; store.save(garage.value) }
     fun deleteCar(id: String) { garage.update { g -> g.copy(cars = g.cars.filter { it.id != id }).let { it.copy(currentId = it.cars.firstOrNull()?.id.orEmpty()) } }; store.save(garage.value) }
+    private fun named(c: Car, vin: String) = c.copy(vin = vin, make = c.make.ifBlank { Vin.decode(vin)?.maker.orEmpty() })
     private fun assignVin(vin: String) {
         if (isDemo) { demoCar.update { it.copy(vin = vin) }; return }
         garage.update { g ->
             val known = g.cars.firstOrNull { it.vin == vin }; val cur = g.current
             when { known != null -> g.copy(currentId = known.id)
-                cur != null && cur.vin.isBlank() -> g.update(cur.copy(vin = vin))
-                else -> Car(UUID.randomUUID().toString(), vin = vin).let { g.update(it).copy(currentId = it.id) } }
+                cur != null && cur.vin.isBlank() -> g.update(named(cur, vin))
+                else -> named(Car(UUID.randomUUID().toString()), vin).let { g.update(it).copy(currentId = it.id) } }
         }
         store.save(garage.value)
     }

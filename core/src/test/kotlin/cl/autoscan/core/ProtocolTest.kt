@@ -74,6 +74,10 @@ class ProtocolTest {
     }
     @Test fun carWithoutVin() = assertNull(session(SimulatedCar(vin = null)).vin())
 
+    @Test fun dieselIsDetected() {
+        assertEquals(false, session().isDiesel()); assertEquals(true, session(SimulatedCar(diesel = true)).isDiesel())
+        assertEquals(true, session(SimulatedCar(diesel = true, fuelPid = false)).isDiesel()); assertEquals(false, session(SimulatedCar(fuelPid = false)).isDiesel())
+    }
     @Test fun clearIsGuarded() {
         val c = SimulatedCar(); val s = session(c)
         assertTrue(s.clearDtcs() is ClearResult.Blocked); assertEquals(2, c.confirmed.size)

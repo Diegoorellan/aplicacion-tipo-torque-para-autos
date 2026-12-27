@@ -7,7 +7,7 @@ import kotlin.math.sin
 /** ELM327 y auto simulados. [clone] imita un adaptador barato: rechaza comandos y no tiene respuesta rápida. */
 class SimulatedCar(
     private val clone: Boolean = false, private val vin: String? = "1HGCM82633A004352", private val twoEcus: Boolean = true,
-    private val latencyMs: Long = 0, private val seconds: () -> Double = { System.nanoTime() / 1e9 },
+    private val latencyMs: Long = 0, private val diesel: Boolean = false, private val fuelPid: Boolean = true, private val seconds: () -> Double = { System.nanoTime() / 1e9 },
 ) : ObdTransport {
     override val isDemo = true
     var engineOn = true
@@ -42,7 +42,7 @@ class SimulatedCar(
         }
     }
 
-    private val support = setOf(1, 4, 5, 6, 7, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x14, 0x15, 0x1C, 0x1F, 0x20, 0x21, 0x2F, 0x30, 0x31, 0x33, 0x40, 0x42, 0x46, 0x51, 0x5C, 0x60, 0x80, 0xA0, 0xA6)
+    private val support = setOf(1, 4, 5, 6, 7, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x14, 0x15, 0x1C, 0x1F, 0x20, 0x21, 0x2F, 0x30, 0x31, 0x33, 0x40, 0x42, 0x46, 0x51, 0x5C, 0x60, 0x80, 0xA0, 0xA6) - (if (fuelPid) emptySet() else setOf(0x51))
 
     private fun data(pid: Int): List<Int>? {
         if (pid % 32 == 0 && (pid == 0 || pid in support)) return (0..3).map { b -> (0..7).fold(0) { a, i -> a shl 1 or (if (pid + b * 8 + i + 1 in support) 1 else 0) } }
@@ -51,10 +51,10 @@ class SimulatedCar(
         fun b(v: Double) = listOf(v.toInt().coerceIn(0, 255))
         fun w(v: Double) = v.toInt().coerceIn(0, 65535).let { listOf(it shr 8, it and 255) }
         return when (pid) {
-            1 -> listOf((if (confirmed.isEmpty()) 0 else 0x80) or confirmed.size, 0x07, 0xE5, if (confirmed.isEmpty()) 0xE5 else 0x01)
+            1 -> listOf((if (confirmed.isEmpty()) 0 else 0x80) or confirmed.size, if (diesel) 0x0F else 0x07, 0xE5, if (confirmed.isEmpty()) 0xE5 else 0x01)
             0x04, 0x11, 0x2F -> b(x * 2.55); 0x05, 0x0F, 0x46, 0x5C -> b(x + 40); 0x06, 0x07 -> b(x * 1.28 + 128)
             0x0C -> w(x * 4); 0x0E -> b((x + 64) * 2); 0x10 -> w(x * 100); 0x14, 0x15 -> b(x * 200) + 255
-            0x1C -> listOf(7); 0x51 -> listOf(1); 0x1F, 0x21, 0x31 -> w(x); 0x42 -> w(x * 1000)
+            0x1C -> listOf(7); 0x51 -> listOf(if (diesel) 4 else 1); 0x1F, 0x21, 0x31 -> w(x); 0x42 -> w(x * 1000)
             0xA6 -> (x * 10).toLong().let { v -> listOf(24, 16, 8, 0).map { (v shr it and 255).toInt() } }
             else -> b(x)
         }
