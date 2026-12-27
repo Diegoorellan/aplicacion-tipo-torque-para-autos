@@ -29,3 +29,8 @@ El VIN solo se envía a vPIC para consultar la ficha, con aviso o con el permiso
 - El VIN se busca al conectar por `0902`, `22F190`, `1A90` y `2181`, en el motor y, con el motor apagado, en otros módulos. Se rinde al primer silencio del adaptador.
 - `Identify` reconoce sin internet solo patrones comprobados; el resto se consulta en vPIC con un permiso único.
 - Solo se pregunta lo que el VIN no trae (caja de cambios). Nunca se reemplaza lo que la persona escribió o eligió.
+
+## Versión 2.2 (prueba real en un Nissan con motor por ISO 9141-2)
+- En Nissan con motor por ISO 9141-2 o KWP, el escaneo completo prueba además los módulos por CAN (`ATSP6`) y luego reconecta con el motor. Mismas consultas de solo lectura.
+- No se barren direcciones por la línea K: no hay una fuente pública confiable con las de Nissan.
+- El título dice qué se revisó y el airbag y el ABS sin leer aparecen como "No revisado".

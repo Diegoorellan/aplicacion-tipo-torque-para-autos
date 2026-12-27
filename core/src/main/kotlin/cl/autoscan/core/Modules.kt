@@ -41,6 +41,7 @@ object ModuleMap {
         "volkswagen audi seat skoda cupra" to vw, "subaru" to subaru, "chrysler dodge jeep ram" to chrysler)
     fun forMake(make: String): Pair<List<Module>, Boolean> { val w = Catalog.fold(make).split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         return BRANDS.firstOrNull { b -> b.first.split(' ').any { it in w } }?.let { it.second to true } ?: (generic to false) }
+    fun isNissan(make: String) = forMake(make).first === nissan
     fun isPsa(make: String) = forMake(make).first === psa
     fun usesKwp(make: String) = forMake(make).first.let { it === nissan || it === renault || it === psa }
 }

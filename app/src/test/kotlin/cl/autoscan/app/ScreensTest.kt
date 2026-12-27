@@ -88,6 +88,10 @@ class ScreensTest {
         h.set { it.copy(skipPermanent = false) }; h.disconnect()
     }
     private fun withVin(v: String): Engine { val h = Engine(ctx) { _, _, _ -> object : ObdTransport by SimulatedCar(latencyMs = 3, vin = v) { override val isDemo = false } }; h.connect(Target.Bt("00:11:22:33:44:55", "OBDII")); until("vin") { h.garage.value.current?.vin == v }; return h }
+    @Test fun engineOnlyResultNeverSoundsLikeTheWholeCar() {
+        on(); sim!!.engineOn = true; sim!!.confirmed = emptyList(); sim!!.pending = emptyList(); sim!!.permanent = emptyList(); runBlocking { e.fullScan() }
+        ui.setContent { Root(e, Screen.Diag) }; ui.onNodeWithText("Motor sin fallas").assertExists(); ui.onNodeWithText("Airbag").assertExists(); assertEquals(2, ui.onAllNodesWithText("No revisado").fetchSemanticsNodes().size); shot("42-solo-motor")
+    }
     @Test fun vinNeverLandsOnAnotherMake() {
         val g = Engine(ctx); g.addCar(); g.editCar { it.copy(make = "Citroën", model = "C5 Aircross") }
         val h = withVin("3N1CC1AD0CK000000"); assertEquals(2, h.garage.value.cars.size); assertEquals("", h.garage.value.cars[0].vin); until("tiida") { h.car.value?.title == "Nissan Tiida 2012" }; h.disconnect()

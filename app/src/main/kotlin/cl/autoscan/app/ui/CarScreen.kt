@@ -129,7 +129,7 @@ fun int(s: String) = s.filter { it.isDigit() }.take(7).toIntOrNull() ?: 0
     if (c == null || c.vin.isBlank()) {
         if (l !is Link.On) { Soft("Conecta el adaptador: la app lee el VIN y reconoce el auto sola."); return }
         if (!missing) { Soft("Leyendo el VIN del auto…"); return }
-        Panel { Text("El auto no entregó su VIN", style = MaterialTheme.typography.titleSmall); Soft("Con el motor apagado y el contacto puesto, el escaneo completo lo busca en más módulos. Si no aparece, escríbelo una sola vez: está en el padrón y al pie del parabrisas."); Spacer(Modifier.height(8.dp)); Second("Escribir el VIN", Modifier.fillMaxWidth(), Ic.edit) { go(Screen.EditCar) } }
+        Panel { Text("El auto no entregó su VIN", style = MaterialTheme.typography.titleSmall); Soft("Escríbelo una sola vez y la app completará la ficha. Está en el padrón y al pie del parabrisas."); Spacer(Modifier.height(8.dp)); Second("Escribir el VIN", Modifier.fillMaxWidth(), Ic.edit) { go(Screen.EditCar) } }
         return
     }
     if (missing && l is Link.On) Soft("El auto conectado no entregó su VIN. Confirma que sea ${c.title}; si no, cámbialo en Mi garaje.")

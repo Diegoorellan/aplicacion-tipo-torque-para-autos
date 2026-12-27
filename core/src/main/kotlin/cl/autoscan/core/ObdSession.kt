@@ -255,14 +255,28 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
             else -> ModuleResult(m, ModuleState.REFUSED, emptyList(), nrc?.let(Failures::refusal) ?: "Respondió, pero no entregó sus fallas") }
     }
 
+    /** Pasa a CAN de 11 bits y 500 kbps. false = no hay red CAN en el conector. */
+    private fun useCan(): Boolean {
+        if (!tryAt("ATSP6")) return false
+        protocol = 6; headers = if (tryAt("ATH1")) HeaderMode.CAN11 else HeaderMode.NONE
+        return obd("0100", 5000).let { it.error == null && (it.noData || it.payloads.isNotEmpty()) }
+    }
+    /** Vuelve al protocolo del motor desde cero. Si falla no se pierde lo leído: la lectura siguiente detecta el corte y reconecta. */
+    private fun leaveCan() { protocol = 0; headers = HeaderMode.NONE; runCatching { connect() } }
+
     /** Lee las fallas de todos los módulos que respondan. No borra ni escribe. Exige auto detenido y motor apagado. */
     fun scanModules(make: String, stop: () -> Boolean = { false }, progress: (Int, Int, String) -> Unit = { _, _, _ -> }): FullScan {
         val (list, known) = ModuleMap.forMake(make)
         fun none(why: String) = FullScan(emptyList(), 0, known, false, why)
-        if (protocol != 6 && protocol != 8) return none(if (protocol == 0) "El adaptador no informó qué protocolo usa el auto, así que solo se leyó el motor." else "Este auto usa $protocolName. El escaneo de módulos funciona con CAN de 11 bits, así que solo se leyó el motor.")
+        // Hay Nissan cuyo motor habla ISO 9141-2 o KWP y que podrían tener los demás módulos en CAN, en el mismo conector.
+        val other = protocol in 3..5
+        if (other && make.isBlank()) return none("Falta saber qué auto es para buscar el ABS y el airbag. Escribe el VIN y repite el escaneo. Por ahora solo se leyó el motor.")
+        if (!(other && ModuleMap.isNissan(make)) && protocol != 6 && protocol != 8) return none(if (protocol == 0) "El adaptador no informó qué protocolo usa el auto, así que solo se leyó el motor." else "Este auto usa $protocolName. El escaneo de módulos funciona con CAN de 11 bits, así que solo se leyó el motor.")
         val rpm = read(0x0C); val v = if (0x0D in supported) read(0x0D) else 0.0
         if (rpm == null || v == null) return none("No se pudo confirmar que el motor esté apagado, así que solo se leyó el motor.")
         if (rpm > 0 || v > 0) return none("Para leer los demás módulos, detén el auto, apaga el motor y deja el contacto puesto.")
+        val engine = protocolName
+        if (other && !useCan()) { leaveCan(); return none("El motor usa $engine y el adaptador no encontró una red CAN para los demás módulos, así que solo se leyó el motor.") }
         val out = mutableListOf<ModuleResult>(); var tried = 0; var halted = false; val kwp = ModuleMap.usesKwp(make)
         try {
             for ((i, m) in list.withIndex()) {
@@ -272,8 +286,8 @@ class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
                 val long = flow(m); tried++
                 readModule(m, kwp, long)?.let { out += it }
             }
-        } finally { restore() }
-        val note = if (out.isEmpty() && !halted) (if (ModuleMap.isPsa(make)) "Ningún otro módulo respondió. En muchos Peugeot y Citroën están en los pines 3 y 8 del conector, y este adaptador usa el 6 y el 14." else "Ningún otro módulo respondió a este adaptador.") else ""
+        } finally { if (other) leaveCan() else restore() }
+        val note = if (out.isEmpty() && !halted) (if (other) "El motor usa $engine. También se buscaron los demás módulos por CAN y ninguno respondió. Para leer el ABS o el airbag se necesita un escáner compatible con Nissan." else if (ModuleMap.isPsa(make)) "Ningún otro módulo respondió. En muchos Peugeot y Citroën están en los pines 3 y 8 del conector, y este adaptador usa el 6 y el 14." else "Ningún otro módulo respondió a este adaptador.") else ""
         return FullScan(out, tried, known, halted, note)
     }
 

@@ -63,6 +63,7 @@ class Report(private val car: Car?, private val d: Diag?, private val face: Type
     private fun diagnosis(d: Diag) {
         d.modules?.let { m -> head("Sistemas revisados"); row(ScanRecord.ENGINE, if (d.report.confirmed == null) "No respondió" else if (d.report.all.isEmpty()) (if (d.report.incomplete) "Lectura incompleta" else "Sin fallas") else "${d.report.all.size} con falla".replace("1 con falla", "1 falla").replace(" con falla", " fallas"))
             m.modules.forEach { x -> row(x.module.label, when (x.state) { ModuleState.CLEAN -> "Sin fallas"; ModuleState.CODES -> if (x.codes.size == 1) "1 falla" else "${x.codes.size} fallas"; else -> x.note }) }
+            cl.autoscan.app.ui.unread(m).forEach { row(it, "No revisado") }
             if (m.note.isNotEmpty()) text(m.note, 9.5f, GRAY); if (m.tried > 0) text("Respondieron ${m.modules.size} de ${m.tried} módulos consultados. Los que no aparecen no se pudieron revisar.", 9.5f, GRAY) }
         head("Fallas del motor y emisiones")
         if (d.report.incomplete) text("Lectura incompleta: podrían faltar códigos.", 10f, RED, true)

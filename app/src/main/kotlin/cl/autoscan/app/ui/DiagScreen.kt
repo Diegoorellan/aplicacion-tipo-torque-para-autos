@@ -42,6 +42,9 @@ import kotlinx.coroutines.*
     }
     HorizontalDivider(color = k.line.copy(alpha = .7f))
 }
+/** El título dice qué se revisó: "sin fallas" a secas haría creer que se revisó todo el auto. */
+fun clean(m: FullScan?): String { val n = m?.modules?.count { it.state == ModuleState.CLEAN } ?: 0; return if (n == 0) "Motor sin fallas" else "Sin fallas en ${n + 1} sistemas" }
+fun unread(m: FullScan?) = listOf("Airbag", "Frenos ABS / estabilidad").filter { s -> m?.modules?.none { it.module.name == s } != false }
 fun faults(n: Int) = if (n == 1) "1 falla" else "$n fallas"
 
 @Composable private fun System(name: String, status: String, alert: Boolean, detail: String, codes: Int, startOpen: Boolean = false, content: @Composable () -> Unit) {
@@ -64,7 +67,7 @@ fun faults(n: Int) = if (n == 1) "1 falla" else "$n fallas"
         if (x == null) { Text("Escaneo completo", style = MaterialTheme.typography.titleLarge); Soft("Lee las fallas del motor y busca las de frenos ABS, airbag, dirección, carrocería y los demás módulos que respondan. Solo lee: no borra ni cambia nada.\n\nDetén el auto, apaga el motor y deja el contacto puesto.") }
         else {
             val n = x.report.confirmed?.size; val more = x.modules?.modules?.filter { it.codes.isNotEmpty() }.orEmpty(); val eng = x.report.all.size
-            Text(when { more.isNotEmpty() -> "${faults(eng + more.sumOf { it.codes.size })} en ${more.size + if (eng > 0) 1 else 0} sistemas".replace("en 1 sistemas", "en 1 sistema"); n == null -> "El auto no respondió la lectura"; n == 0 && x.report.incomplete -> "Lectura incompleta"; n == 0 && x.report.pending.isNullOrEmpty() && x.report.permanent.isNullOrEmpty() -> "No hay fallas guardadas"; n == 0 -> "Sin fallas confirmadas"; n == 1 -> "1 falla confirmada"; else -> "$n fallas confirmadas" },
+            Text(when { more.isNotEmpty() -> "${faults(eng + more.sumOf { it.codes.size })} en ${more.size + if (eng > 0) 1 else 0} sistemas".replace("en 1 sistemas", "en 1 sistema"); n == null -> "El auto no respondió la lectura"; n == 0 && x.report.incomplete -> "Lectura incompleta"; n == 0 && x.report.pending.isNullOrEmpty() && x.report.permanent.isNullOrEmpty() -> clean(x.modules); n == 0 -> "Sin fallas confirmadas"; n == 1 -> "1 falla confirmada"; else -> "$n fallas confirmadas" },
                 style = MaterialTheme.typography.headlineLarge, color = if (n == 0 && !x.report.incomplete && more.isEmpty()) k.ok else k.ink)
             Soft("${if (x.modules != null) "Escaneo completo" else "Solo motor"}, ${date(x.at)}")
             if (x.report.incomplete) Text("El adaptador perdió parte de la respuesta: podrían faltar códigos. Vuelve a escanear.", color = k.warn)
@@ -88,6 +91,8 @@ fun faults(n: Int) = if (n == 1) "1 falla" else "$n fallas"
                 }
                 full?.modules?.sortedBy { it.state != ModuleState.CODES }?.forEach { m -> System(m.module.label, when (m.state) { ModuleState.CLEAN -> "Sin fallas"; ModuleState.CODES -> faults(m.codes.size); ModuleState.REFUSED -> "No entregó"; ModuleState.INCOMPLETE -> "Incompleto" }, m.state == ModuleState.CODES, m.note, m.codes.size) {
                     m.codes.forEach { c -> CodeItem(c.code, c.state.label, car?.title, c) } } }
+                // Lo que más importa no puede quedar en silencio: sin esto parece que el airbag está bien.
+                unread(full).forEach { System(it, "No revisado", false, "Si su luz está encendida, la falla sigue ahí", 0) {} }
             }
             if (full != null && full.tried > 0) Soft((if (full.stopped) "Escaneo detenido. " else "") + "Respondieron ${full.modules.size} de ${full.tried} módulos consultados. Un sistema que no aparece no se pudo revisar: puede que tu auto no lo tenga o que este adaptador no llegue a él." + (if (!full.brandKnown) " Sin la marca del auto no se puede saber el nombre de cada módulo: complétala en la ficha." else if (full.modules.any { !it.module.sure }) " “Probable” indica que el nombre del módulo no está confirmado para tu auto." else ""))
             val bad = tests?.count { it.run && !it.passed }
