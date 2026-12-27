@@ -1,0 +1,495 @@
+C0035	Sensor de velocidad, rueda delantera izquierda	abs
+C0040	Sensor de velocidad, rueda delantera derecha	abs
+C0045	Sensor de velocidad, rueda trasera izquierda	abs
+C0050	Sensor de velocidad, rueda trasera derecha	abs
+P0010	Control de distribución variable, admisión (banco 1): circuito	vvt
+P0011	Distribución variable, admisión (banco 1): demasiado adelantada	vvt
+P0012	Distribución variable, admisión (banco 1): demasiado atrasada	vvt
+P0013	Control de distribución variable, escape (banco 1): circuito	vvt
+P0014	Distribución variable, escape (banco 1): demasiado adelantada	vvt
+P0015	Distribución variable, escape (banco 1): demasiado atrasada	vvt
+P0016	Cigüeñal y árbol de levas desfasados (banco 1, sensor A)	pos
+P0017	Cigüeñal y árbol de levas desfasados (banco 1, sensor B)	pos
+P0018	Cigüeñal y árbol de levas desfasados (banco 2, sensor A)	pos
+P0019	Cigüeñal y árbol de levas desfasados (banco 2, sensor B)	pos
+P0020	Control de distribución variable, admisión (banco 2): circuito	vvt
+P0021	Distribución variable, admisión (banco 2): demasiado adelantada	vvt
+P0022	Distribución variable, admisión (banco 2): demasiado atrasada	vvt
+P0023	Control de distribución variable, escape (banco 2): circuito	vvt
+P0024	Distribución variable, escape (banco 2): demasiado adelantada	vvt
+P0025	Distribución variable, escape (banco 2): demasiado atrasada	vvt
+P0030	Calefactor de sonda (banco 1, sensor 1): circuito de control	o2h
+P0031	Calefactor de sonda (banco 1, sensor 1): señal baja	o2h
+P0032	Calefactor de sonda (banco 1, sensor 1): señal alta	o2h
+P0036	Calefactor de sonda (banco 1, sensor 2): circuito de control	o2h
+P0037	Calefactor de sonda (banco 1, sensor 2): señal baja	o2h
+P0038	Calefactor de sonda (banco 1, sensor 2): señal alta	o2h
+P0042	Calefactor de sonda (banco 1, sensor 3): circuito de control	o2h
+P0043	Calefactor de sonda (banco 1, sensor 3): señal baja	o2h
+P0044	Calefactor de sonda (banco 1, sensor 3): señal alta	o2h
+P0050	Calefactor de sonda (banco 2, sensor 1): circuito de control	o2h
+P0051	Calefactor de sonda (banco 2, sensor 1): señal baja	o2h
+P0052	Calefactor de sonda (banco 2, sensor 1): señal alta	o2h
+P0056	Calefactor de sonda (banco 2, sensor 2): circuito de control	o2h
+P0057	Calefactor de sonda (banco 2, sensor 2): señal baja	o2h
+P0058	Calefactor de sonda (banco 2, sensor 2): señal alta	o2h
+P0062	Calefactor de sonda (banco 2, sensor 3): circuito de control	o2h
+P0063	Calefactor de sonda (banco 2, sensor 3): señal baja	o2h
+P0064	Calefactor de sonda (banco 2, sensor 3): señal alta	o2h
+P0068	Presión del múltiple o flujo de aire no coincide con el acelerador	air
+P0087	Presión del riel de combustible demasiado baja	fuel
+P0088	Presión del riel de combustible demasiado alta	fuel
+P0089	Regulador de presión de combustible: rendimiento	fuel
+P0090	Regulador de presión de combustible: circuito de control	fuel
+P0091	Regulador de presión de combustible: señal baja	fuel
+P0092	Regulador de presión de combustible: señal alta	fuel
+P0093	Fuga grande detectada en el sistema de combustible	fuel
+P0095	Sensor de temperatura de admisión 2: falla en el circuito	temp
+P0096	Sensor de temperatura de admisión 2: valor fuera de rango	temp
+P0097	Sensor de temperatura de admisión 2: señal baja	temp
+P0098	Sensor de temperatura de admisión 2: señal alta	temp
+P0099	Sensor de temperatura de admisión 2: señal intermitente	temp
+P0100	Sensor de flujo de aire (MAF): falla en el circuito	air
+P0101	Sensor de flujo de aire (MAF): valor fuera de rango	air
+P0102	Sensor de flujo de aire (MAF): señal baja	air
+P0103	Sensor de flujo de aire (MAF): señal alta	air
+P0104	Sensor de flujo de aire (MAF): señal intermitente	air
+P0105	Sensor de presión del múltiple (MAP): falla en el circuito	air
+P0106	Sensor de presión del múltiple (MAP): valor fuera de rango	air
+P0107	Sensor de presión del múltiple (MAP): señal baja	air
+P0108	Sensor de presión del múltiple (MAP): señal alta	air
+P0109	Sensor de presión del múltiple (MAP): señal intermitente	air
+P0110	Sensor de temperatura de admisión: falla en el circuito	temp
+P0111	Sensor de temperatura de admisión: valor fuera de rango	temp
+P0112	Sensor de temperatura de admisión: señal baja	temp
+P0113	Sensor de temperatura de admisión: señal alta	temp
+P0114	Sensor de temperatura de admisión: señal intermitente	temp
+P0115	Sensor de temperatura del refrigerante: falla en el circuito	temp
+P0116	Sensor de temperatura del refrigerante: valor fuera de rango	temp
+P0117	Sensor de temperatura del refrigerante: señal baja	temp
+P0118	Sensor de temperatura del refrigerante: señal alta	temp
+P0119	Sensor de temperatura del refrigerante: señal intermitente	temp
+P0120	Sensor de posición del acelerador A: falla en el circuito	thr
+P0121	Sensor de posición del acelerador A: valor fuera de rango	thr
+P0122	Sensor de posición del acelerador A: señal baja	thr
+P0123	Sensor de posición del acelerador A: señal alta	thr
+P0124	Sensor de posición del acelerador A: señal intermitente	thr
+P0125	El refrigerante no alcanza la temperatura para el control de mezcla	cool
+P0126	Temperatura del refrigerante insuficiente para operación estable	cool
+P0127	Temperatura del aire de admisión demasiado alta	temp
+P0128	El refrigerante no alcanza la temperatura del termostato	cool
+P0130	Sonda de oxígeno (banco 1, sensor 1): falla en el circuito	o2
+P0131	Sonda de oxígeno (banco 1, sensor 1): voltaje bajo	o2
+P0132	Sonda de oxígeno (banco 1, sensor 1): voltaje alto	o2
+P0133	Sonda de oxígeno (banco 1, sensor 1): respuesta lenta	o2
+P0134	Sonda de oxígeno (banco 1, sensor 1): sin actividad	o2
+P0135	Sonda de oxígeno (banco 1, sensor 1): falla del calefactor	o2h
+P0136	Sonda de oxígeno (banco 1, sensor 2): falla en el circuito	o2
+P0137	Sonda de oxígeno (banco 1, sensor 2): voltaje bajo	o2
+P0138	Sonda de oxígeno (banco 1, sensor 2): voltaje alto	o2
+P0139	Sonda de oxígeno (banco 1, sensor 2): respuesta lenta	o2
+P0140	Sonda de oxígeno (banco 1, sensor 2): sin actividad	o2
+P0141	Sonda de oxígeno (banco 1, sensor 2): falla del calefactor	o2h
+P0142	Sonda de oxígeno (banco 1, sensor 3): falla en el circuito	o2
+P0143	Sonda de oxígeno (banco 1, sensor 3): voltaje bajo	o2
+P0144	Sonda de oxígeno (banco 1, sensor 3): voltaje alto	o2
+P0145	Sonda de oxígeno (banco 1, sensor 3): respuesta lenta	o2
+P0146	Sonda de oxígeno (banco 1, sensor 3): sin actividad	o2
+P0147	Sonda de oxígeno (banco 1, sensor 3): falla del calefactor	o2h
+P0150	Sonda de oxígeno (banco 2, sensor 1): falla en el circuito	o2
+P0151	Sonda de oxígeno (banco 2, sensor 1): voltaje bajo	o2
+P0152	Sonda de oxígeno (banco 2, sensor 1): voltaje alto	o2
+P0153	Sonda de oxígeno (banco 2, sensor 1): respuesta lenta	o2
+P0154	Sonda de oxígeno (banco 2, sensor 1): sin actividad	o2
+P0155	Sonda de oxígeno (banco 2, sensor 1): falla del calefactor	o2h
+P0156	Sonda de oxígeno (banco 2, sensor 2): falla en el circuito	o2
+P0157	Sonda de oxígeno (banco 2, sensor 2): voltaje bajo	o2
+P0158	Sonda de oxígeno (banco 2, sensor 2): voltaje alto	o2
+P0159	Sonda de oxígeno (banco 2, sensor 2): respuesta lenta	o2
+P0160	Sonda de oxígeno (banco 2, sensor 2): sin actividad	o2
+P0161	Sonda de oxígeno (banco 2, sensor 2): falla del calefactor	o2h
+P0162	Sonda de oxígeno (banco 2, sensor 3): falla en el circuito	o2
+P0163	Sonda de oxígeno (banco 2, sensor 3): voltaje bajo	o2
+P0164	Sonda de oxígeno (banco 2, sensor 3): voltaje alto	o2
+P0165	Sonda de oxígeno (banco 2, sensor 3): respuesta lenta	o2
+P0166	Sonda de oxígeno (banco 2, sensor 3): sin actividad	o2
+P0167	Sonda de oxígeno (banco 2, sensor 3): falla del calefactor	o2h
+P0170	Ajuste de combustible (banco 1): falla	mix
+P0171	Mezcla pobre (banco 1)	mix
+P0172	Mezcla rica (banco 1)	mix
+P0173	Ajuste de combustible (banco 2): falla	mix
+P0174	Mezcla pobre (banco 2)	mix
+P0175	Mezcla rica (banco 2)	mix
+P0180	Sensor de temperatura de combustible A: falla en el circuito	temp
+P0181	Sensor de temperatura de combustible A: valor fuera de rango	temp
+P0182	Sensor de temperatura de combustible A: señal baja	temp
+P0183	Sensor de temperatura de combustible A: señal alta	temp
+P0184	Sensor de temperatura de combustible A: señal intermitente	temp
+P0190	Sensor de presión del riel de combustible: falla en el circuito	fuel
+P0191	Sensor de presión del riel de combustible: valor fuera de rango	fuel
+P0192	Sensor de presión del riel de combustible: señal baja	fuel
+P0193	Sensor de presión del riel de combustible: señal alta	fuel
+P0194	Sensor de presión del riel de combustible: señal intermitente	fuel
+P0195	Sensor de temperatura del aceite: falla en el circuito	temp
+P0196	Sensor de temperatura del aceite: valor fuera de rango	temp
+P0197	Sensor de temperatura del aceite: señal baja	temp
+P0198	Sensor de temperatura del aceite: señal alta	temp
+P0199	Sensor de temperatura del aceite: señal intermitente	temp
+P0200	Circuito de inyectores: falla	inj
+P0201	Inyector del cilindro 1: falla en el circuito	inj
+P0202	Inyector del cilindro 2: falla en el circuito	inj
+P0203	Inyector del cilindro 3: falla en el circuito	inj
+P0204	Inyector del cilindro 4: falla en el circuito	inj
+P0205	Inyector del cilindro 5: falla en el circuito	inj
+P0206	Inyector del cilindro 6: falla en el circuito	inj
+P0207	Inyector del cilindro 7: falla en el circuito	inj
+P0208	Inyector del cilindro 8: falla en el circuito	inj
+P0209	Inyector del cilindro 9: falla en el circuito	inj
+P0210	Inyector del cilindro 10: falla en el circuito	inj
+P0211	Inyector del cilindro 11: falla en el circuito	inj
+P0212	Inyector del cilindro 12: falla en el circuito	inj
+P0217	Motor sobrecalentado	hot
+P0218	Transmisión sobrecalentada	trans
+P0219	Motor sobrerrevolucionado	rev
+P0220	Sensor de posición del acelerador B: falla en el circuito	thr
+P0221	Sensor de posición del acelerador B: valor fuera de rango	thr
+P0222	Sensor de posición del acelerador B: señal baja	thr
+P0223	Sensor de posición del acelerador B: señal alta	thr
+P0224	Sensor de posición del acelerador B: señal intermitente	thr
+P0230	Bomba de combustible: circuito primario	fuel
+P0231	Bomba de combustible: circuito secundario bajo	fuel
+P0232	Bomba de combustible: circuito secundario alto	fuel
+P0234	Exceso de presión del turbo	turbo
+P0235	Sensor de presión de turbo A: falla en el circuito	turbo
+P0236	Sensor de presión de turbo A: valor fuera de rango	turbo
+P0237	Sensor de presión de turbo A: señal baja	turbo
+P0238	Sensor de presión de turbo A: señal alta	turbo
+P0239	Sensor de presión de turbo A: señal intermitente	turbo
+P0243	Válvula wastegate A: circuito	turbo
+P0244	Válvula wastegate A: rendimiento	turbo
+P0245	Válvula wastegate A: señal baja	turbo
+P0246	Válvula wastegate A: señal alta	turbo
+P0261	Inyector del cilindro 1: señal baja	inj
+P0262	Inyector del cilindro 1: señal alta	inj
+P0263	Cilindro 1: aporte de potencia insuficiente	inj
+P0264	Inyector del cilindro 2: señal baja	inj
+P0265	Inyector del cilindro 2: señal alta	inj
+P0266	Cilindro 2: aporte de potencia insuficiente	inj
+P0267	Inyector del cilindro 3: señal baja	inj
+P0268	Inyector del cilindro 3: señal alta	inj
+P0269	Cilindro 3: aporte de potencia insuficiente	inj
+P0270	Inyector del cilindro 4: señal baja	inj
+P0271	Inyector del cilindro 4: señal alta	inj
+P0272	Cilindro 4: aporte de potencia insuficiente	inj
+P0273	Inyector del cilindro 5: señal baja	inj
+P0274	Inyector del cilindro 5: señal alta	inj
+P0275	Cilindro 5: aporte de potencia insuficiente	inj
+P0276	Inyector del cilindro 6: señal baja	inj
+P0277	Inyector del cilindro 6: señal alta	inj
+P0278	Cilindro 6: aporte de potencia insuficiente	inj
+P0279	Inyector del cilindro 7: señal baja	inj
+P0280	Inyector del cilindro 7: señal alta	inj
+P0281	Cilindro 7: aporte de potencia insuficiente	inj
+P0282	Inyector del cilindro 8: señal baja	inj
+P0283	Inyector del cilindro 8: señal alta	inj
+P0284	Cilindro 8: aporte de potencia insuficiente	inj
+P0285	Inyector del cilindro 9: señal baja	inj
+P0286	Inyector del cilindro 9: señal alta	inj
+P0287	Cilindro 9: aporte de potencia insuficiente	inj
+P0288	Inyector del cilindro 10: señal baja	inj
+P0289	Inyector del cilindro 10: señal alta	inj
+P0290	Cilindro 10: aporte de potencia insuficiente	inj
+P0291	Inyector del cilindro 11: señal baja	inj
+P0292	Inyector del cilindro 11: señal alta	inj
+P0293	Cilindro 11: aporte de potencia insuficiente	inj
+P0294	Inyector del cilindro 12: señal baja	inj
+P0295	Inyector del cilindro 12: señal alta	inj
+P0296	Cilindro 12: aporte de potencia insuficiente	inj
+P0299	Presión del turbo insuficiente	turbo
+P0300	Fallas de encendido en varios cilindros	mis
+P0301	Falla de encendido en el cilindro 1	mis
+P0302	Falla de encendido en el cilindro 2	mis
+P0303	Falla de encendido en el cilindro 3	mis
+P0304	Falla de encendido en el cilindro 4	mis
+P0305	Falla de encendido en el cilindro 5	mis
+P0306	Falla de encendido en el cilindro 6	mis
+P0307	Falla de encendido en el cilindro 7	mis
+P0308	Falla de encendido en el cilindro 8	mis
+P0309	Falla de encendido en el cilindro 9	mis
+P0310	Falla de encendido en el cilindro 10	mis
+P0311	Falla de encendido en el cilindro 11	mis
+P0312	Falla de encendido en el cilindro 12	mis
+P0313	Falla de encendido con poco combustible	mis
+P0316	Falla de encendido durante el arranque	mis
+P0320	Señal de velocidad del motor: falla	pos
+P0321	Señal de velocidad del motor: fuera de rango	pos
+P0322	Sin señal de velocidad del motor	pos
+P0325	Sensor de detonación 1: falla en el circuito	knock
+P0326	Sensor de detonación 1: valor fuera de rango	knock
+P0327	Sensor de detonación 1: señal baja	knock
+P0328	Sensor de detonación 1: señal alta	knock
+P0329	Sensor de detonación 1: señal intermitente	knock
+P0330	Sensor de detonación 2: falla en el circuito	knock
+P0331	Sensor de detonación 2: valor fuera de rango	knock
+P0332	Sensor de detonación 2: señal baja	knock
+P0333	Sensor de detonación 2: señal alta	knock
+P0334	Sensor de detonación 2: señal intermitente	knock
+P0335	Sensor de posición del cigüeñal A: falla en el circuito	pos
+P0336	Sensor de posición del cigüeñal A: valor fuera de rango	pos
+P0337	Sensor de posición del cigüeñal A: señal baja	pos
+P0338	Sensor de posición del cigüeñal A: señal alta	pos
+P0339	Sensor de posición del cigüeñal A: señal intermitente	pos
+P0340	Sensor del árbol de levas (banco 1): falla en el circuito	pos
+P0341	Sensor del árbol de levas (banco 1): valor fuera de rango	pos
+P0342	Sensor del árbol de levas (banco 1): señal baja	pos
+P0343	Sensor del árbol de levas (banco 1): señal alta	pos
+P0344	Sensor del árbol de levas (banco 1): señal intermitente	pos
+P0345	Sensor del árbol de levas (banco 2): falla en el circuito	pos
+P0346	Sensor del árbol de levas (banco 2): valor fuera de rango	pos
+P0347	Sensor del árbol de levas (banco 2): señal baja	pos
+P0348	Sensor del árbol de levas (banco 2): señal alta	pos
+P0349	Sensor del árbol de levas (banco 2): señal intermitente	pos
+P0350	Bobina de encendido: circuito primario o secundario	ign
+P0351	Bobina de encendido A: falla en el circuito	ign
+P0352	Bobina de encendido B: falla en el circuito	ign
+P0353	Bobina de encendido C: falla en el circuito	ign
+P0354	Bobina de encendido D: falla en el circuito	ign
+P0355	Bobina de encendido E: falla en el circuito	ign
+P0356	Bobina de encendido F: falla en el circuito	ign
+P0357	Bobina de encendido G: falla en el circuito	ign
+P0358	Bobina de encendido H: falla en el circuito	ign
+P0359	Bobina de encendido I: falla en el circuito	ign
+P0360	Bobina de encendido J: falla en el circuito	ign
+P0361	Bobina de encendido K: falla en el circuito	ign
+P0362	Bobina de encendido L: falla en el circuito	ign
+P0365	Sensor B del árbol de levas (banco 1): falla en el circuito	pos
+P0366	Sensor B del árbol de levas (banco 1): valor fuera de rango	pos
+P0367	Sensor B del árbol de levas (banco 1): señal baja	pos
+P0368	Sensor B del árbol de levas (banco 1): señal alta	pos
+P0369	Sensor B del árbol de levas (banco 1): señal intermitente	pos
+P0380	Bujías de precalentamiento: circuito A	glow
+P0385	Sensor de posición del cigüeñal B: falla en el circuito	pos
+P0386	Sensor de posición del cigüeñal B: valor fuera de rango	pos
+P0387	Sensor de posición del cigüeñal B: señal baja	pos
+P0388	Sensor de posición del cigüeñal B: señal alta	pos
+P0389	Sensor de posición del cigüeñal B: señal intermitente	pos
+P0390	Sensor B del árbol de levas (banco 2): falla en el circuito	pos
+P0391	Sensor B del árbol de levas (banco 2): valor fuera de rango	pos
+P0392	Sensor B del árbol de levas (banco 2): señal baja	pos
+P0393	Sensor B del árbol de levas (banco 2): señal alta	pos
+P0394	Sensor B del árbol de levas (banco 2): señal intermitente	pos
+P0400	Flujo de EGR: falla	egr
+P0401	Flujo de EGR insuficiente	egr
+P0402	Flujo de EGR excesivo	egr
+P0403	Control de EGR: circuito	egr
+P0404	Control de EGR: rendimiento	egr
+P0405	Sensor A de EGR: señal baja	egr
+P0406	Sensor A de EGR: señal alta	egr
+P0407	Sensor B de EGR: señal baja	egr
+P0408	Sensor B de EGR: señal alta	egr
+P0409	Sensor A de EGR: circuito	egr
+P0410	Sistema de aire secundario: falla	air2
+P0411	Aire secundario: flujo incorrecto	air2
+P0412	Válvula A de aire secundario: circuito	air2
+P0418	Relé A de aire secundario: circuito	air2
+P0420	Catalizador con eficiencia baja (banco 1)	cat
+P0421	Precatalizador con eficiencia baja (banco 1)	cat
+P0422	Catalizador principal con eficiencia baja (banco 1)	cat
+P0430	Catalizador con eficiencia baja (banco 2)	cat
+P0431	Precatalizador con eficiencia baja (banco 2)	cat
+P0432	Catalizador principal con eficiencia baja (banco 2)	cat
+P0440	Sistema de vapores de combustible (EVAP): falla	evap
+P0441	EVAP: flujo de purga incorrecto	evap
+P0442	EVAP: fuga pequeña	evap
+P0443	EVAP: circuito de la válvula de purga	evap
+P0444	EVAP: válvula de purga, circuito abierto	evap
+P0445	EVAP: válvula de purga, cortocircuito	evap
+P0446	EVAP: circuito de ventilación	evap
+P0447	EVAP: ventilación, circuito abierto	evap
+P0448	EVAP: ventilación, cortocircuito	evap
+P0449	EVAP: válvula de ventilación, circuito	evap
+P0450	Sensor de presión del sistema EVAP: falla en el circuito	evap
+P0451	Sensor de presión del sistema EVAP: valor fuera de rango	evap
+P0452	Sensor de presión del sistema EVAP: señal baja	evap
+P0453	Sensor de presión del sistema EVAP: señal alta	evap
+P0454	Sensor de presión del sistema EVAP: señal intermitente	evap
+P0455	EVAP: fuga grande	evap
+P0456	EVAP: fuga muy pequeña	evap
+P0457	EVAP: fuga, tapa del estanque suelta	evap
+P0458	EVAP: válvula de purga, señal baja	evap
+P0459	EVAP: válvula de purga, señal alta	evap
+P0460	Sensor de nivel de combustible: falla en el circuito	lvl
+P0461	Sensor de nivel de combustible: valor fuera de rango	lvl
+P0462	Sensor de nivel de combustible: señal baja	lvl
+P0463	Sensor de nivel de combustible: señal alta	lvl
+P0464	Sensor de nivel de combustible: señal intermitente	lvl
+P0470	Sensor de presión del escape: falla en el circuito	exh
+P0471	Sensor de presión del escape: valor fuera de rango	exh
+P0472	Sensor de presión del escape: señal baja	exh
+P0473	Sensor de presión del escape: señal alta	exh
+P0474	Sensor de presión del escape: señal intermitente	exh
+P0480	Ventilador de refrigeración 1: circuito	fan
+P0481	Ventilador de refrigeración 2: circuito	fan
+P0482	Ventilador de refrigeración 3: circuito	fan
+P0483	Ventilador de refrigeración: funcionamiento incorrecto	fan
+P0500	Sensor de velocidad del vehículo: falla en el circuito	spd
+P0501	Sensor de velocidad del vehículo: valor fuera de rango	spd
+P0502	Sensor de velocidad del vehículo: señal baja	spd
+P0503	Sensor de velocidad del vehículo: señal alta	spd
+P0504	Interruptor de freno: señales A y B no coinciden	brk
+P0505	Control de ralentí: falla	spd
+P0506	Ralentí más bajo de lo esperado	spd
+P0507	Ralentí más alto de lo esperado	spd
+P0508	Control de ralentí: señal baja	spd
+P0509	Control de ralentí: señal alta	spd
+P0513	Llave del inmovilizador incorrecta	imm
+P0520	Sensor de presión de aceite: falla en el circuito	oil
+P0521	Sensor de presión de aceite: valor fuera de rango	oil
+P0522	Sensor de presión de aceite: señal baja	oil
+P0523	Sensor de presión de aceite: señal alta	oil
+P0524	Sensor de presión de aceite: señal intermitente	oil
+P0530	Sensor de presión del aire acondicionado: falla en el circuito	ac
+P0531	Sensor de presión del aire acondicionado: valor fuera de rango	ac
+P0532	Sensor de presión del aire acondicionado: señal baja	ac
+P0533	Sensor de presión del aire acondicionado: señal alta	ac
+P0534	Sensor de presión del aire acondicionado: señal intermitente	ac
+P0560	Voltaje del sistema: falla	elec
+P0561	Voltaje del sistema inestable	elec
+P0562	Voltaje del sistema bajo	elec
+P0563	Voltaje del sistema alto	elec
+P0571	Interruptor de freno A: circuito	brk
+P0600	Comunicación interna: falla	ecu
+P0601	Módulo de control: error de memoria	ecu
+P0602	Módulo de control sin programar	ecu
+P0603	Módulo de control: error de memoria permanente (KAM)	ecu
+P0604	Módulo de control: error de memoria RAM	ecu
+P0605	Módulo de control: error de memoria ROM	ecu
+P0606	Módulo de control: falla del procesador	ecu
+P0607	Módulo de control: rendimiento	ecu
+P0615	Relé de arranque: circuito	elec
+P0616	Relé de arranque: señal baja	elec
+P0617	Relé de arranque: señal alta	elec
+P0620	Control del alternador: circuito	elec
+P0621	Luz del alternador: circuito	elec
+P0622	Control de campo del alternador: circuito	elec
+P0627	Bomba de combustible A: circuito abierto	fuel
+P0628	Bomba de combustible A: señal baja	fuel
+P0629	Bomba de combustible A: señal alta	fuel
+P0633	Llave no programada en el módulo del motor	imm
+P0638	Actuador del acelerador (banco 1): rendimiento	thr
+P0641	Voltaje de referencia A: circuito abierto	elec
+P0642	Voltaje de referencia A: bajo	elec
+P0643	Voltaje de referencia A: alto	elec
+P0651	Voltaje de referencia B: circuito abierto	elec
+P0652	Voltaje de referencia B: bajo	elec
+P0653	Voltaje de referencia B: alto	elec
+P0685	Relé principal del módulo de control: circuito abierto	elec
+P0700	Falla general del control de transmisión	trans
+P0701	Control de transmisión: rendimiento	trans
+P0702	Control de transmisión: falla eléctrica	trans
+P0703	Interruptor de freno B: circuito	brk
+P0704	Interruptor del embrague: circuito	brk
+P0705	Sensor de rango de la transmisión (PRNDL): falla en el circuito	trans
+P0706	Sensor de rango de la transmisión (PRNDL): valor fuera de rango	trans
+P0707	Sensor de rango de la transmisión (PRNDL): señal baja	trans
+P0708	Sensor de rango de la transmisión (PRNDL): señal alta	trans
+P0709	Sensor de rango de la transmisión (PRNDL): señal intermitente	trans
+P0710	Sensor de temperatura del aceite de transmisión: falla en el circuito	trans
+P0711	Sensor de temperatura del aceite de transmisión: valor fuera de rango	trans
+P0712	Sensor de temperatura del aceite de transmisión: señal baja	trans
+P0713	Sensor de temperatura del aceite de transmisión: señal alta	trans
+P0714	Sensor de temperatura del aceite de transmisión: señal intermitente	trans
+P0715	Sensor de velocidad de entrada (turbina): falla en el circuito	trans
+P0716	Sensor de velocidad de entrada (turbina): valor fuera de rango	trans
+P0717	Sensor de velocidad de entrada (turbina): señal baja	trans
+P0718	Sensor de velocidad de entrada (turbina): señal alta	trans
+P0719	Sensor de velocidad de entrada (turbina): señal intermitente	trans
+P0720	Sensor de velocidad de salida: falla en el circuito	trans
+P0721	Sensor de velocidad de salida: valor fuera de rango	trans
+P0722	Sensor de velocidad de salida: señal baja	trans
+P0723	Sensor de velocidad de salida: señal alta	trans
+P0724	Sensor de velocidad de salida: señal intermitente	trans
+P0725	Señal de velocidad del motor hacia la transmisión: circuito	trans
+P0730	Relación de marcha incorrecta	trans
+P0731	Relación incorrecta en 1.ª marcha	trans
+P0732	Relación incorrecta en 2.ª marcha	trans
+P0733	Relación incorrecta en 3.ª marcha	trans
+P0734	Relación incorrecta en 4.ª marcha	trans
+P0735	Relación incorrecta en 5.ª marcha	trans
+P0736	Relación incorrecta en reversa	trans
+P0740	Embrague del convertidor: circuito	sol
+P0741	Embrague del convertidor: no acopla	sol
+P0742	Embrague del convertidor: queda acoplado	sol
+P0743	Embrague del convertidor: falla eléctrica	sol
+P0744	Embrague del convertidor: intermitente	sol
+P0745	Solenoide A de presión: falla	sol
+P0746	Solenoide A de presión: no actúa	sol
+P0747	Solenoide A de presión: queda activado	sol
+P0748	Solenoide A de presión: falla eléctrica	sol
+P0776	Solenoide B de presión: no actúa	sol
+P0777	Solenoide B de presión: queda activado	sol
+P0778	Solenoide B de presión: falla eléctrica	sol
+P0868	Presión del aceite de transmisión baja	trans
+P0A0F	El motor no logró arrancar (híbrido)	hyb
+P0A7F	Batería híbrida deteriorada	hyb
+P0A80	Reemplazar conjunto de batería híbrida	hyb
+P0A94	Convertidor de voltaje (DC/DC): rendimiento	hyb
+P0AA6	Pérdida de aislamiento en el sistema de alto voltaje	hyb
+P2002	Filtro de partículas: eficiencia baja (banco 1)	dpf
+P2004	Control de mariposas de admisión trabado abierto (banco 1)	run
+P2006	Control de mariposas de admisión trabado cerrado (banco 1)	run
+P2015	Sensor de mariposas de admisión: fuera de rango (banco 1)	run
+P203F	Nivel de líquido de escape demasiado bajo	nox
+P207F	Calidad del líquido de escape: incorrecta	nox
+P2096	Mezcla pobre después del catalizador (banco 1)	mix
+P2097	Mezcla rica después del catalizador (banco 1)	mix
+P2098	Mezcla pobre después del catalizador (banco 2)	mix
+P2099	Mezcla rica después del catalizador (banco 2)	mix
+P20EE	Catalizador SCR de NOx: eficiencia baja (banco 1)	nox
+P2100	Motor del acelerador: circuito abierto	thr
+P2101	Motor del acelerador: rendimiento	thr
+P2102	Motor del acelerador: señal baja	thr
+P2103	Motor del acelerador: señal alta	thr
+P2106	Acelerador electrónico: potencia limitada por seguridad	thr
+P2110	Acelerador electrónico: revoluciones limitadas	thr
+P2111	Acelerador electrónico: trabado abierto	thr
+P2112	Acelerador electrónico: trabado cerrado	thr
+P2118	Motor del acelerador: corriente fuera de rango	thr
+P2119	Cuerpo de aceleración: rendimiento	thr
+P2122	Sensor D del pedal: señal baja	thr
+P2123	Sensor D del pedal: señal alta	thr
+P2127	Sensor E del pedal: señal baja	thr
+P2128	Sensor E del pedal: señal alta	thr
+P2135	Sensores A y B del acelerador no coinciden	thr
+P2138	Sensores D y E del pedal no coinciden	thr
+P2177	Mezcla pobre fuera de ralentí (banco 1)	mix
+P2178	Mezcla rica fuera de ralentí (banco 1)	mix
+P2187	Mezcla pobre en ralentí (banco 1)	mix
+P2188	Mezcla rica en ralentí (banco 1)	mix
+P2195	Sonda pegada en mezcla pobre (banco 1, sensor 1)	o2
+P2196	Sonda pegada en mezcla rica (banco 1, sensor 1)	o2
+P2197	Sonda pegada en mezcla pobre (banco 2, sensor 1)	o2
+P2198	Sonda pegada en mezcla rica (banco 2, sensor 1)	o2
+P2200	Sensor de NOx (banco 1): circuito	nox
+P2263	Turbo: rendimiento del sistema de presión	turbo
+P2270	Sonda pegada en mezcla pobre (banco 1, sensor 2)	o2
+P2271	Sonda pegada en mezcla rica (banco 1, sensor 2)	o2
+P242F	Filtro de partículas: exceso de ceniza	dpf
+P2452	Sensor de presión del filtro de partículas: circuito	dpf
+P2453	Sensor de presión del filtro de partículas: fuera de rango	dpf
+P2458	Regeneración del filtro de partículas: duración	dpf
+P2463	Filtro de partículas: exceso de hollín	dpf
+P2503	Voltaje de carga bajo	elec
+P2610	Temporizador interno del motor apagado	ecu
+U0001	Red CAN de alta velocidad: falla	net
+U0073	Red de comunicación A desactivada	net
+U0100	Sin comunicación con el módulo del motor	net
+U0101	Sin comunicación con el módulo de la transmisión	net
+U0121	Sin comunicación con el módulo ABS	net
+U0126	Sin comunicación con el sensor de ángulo de dirección	net
+U0131	Sin comunicación con la dirección asistida	net
+U0140	Sin comunicación con el módulo de carrocería	net
+U0151	Sin comunicación con el módulo de airbag	net
+U0155	Sin comunicación con el tablero	net
+U0401	Datos no válidos del módulo del motor	net
+U0402	Datos no válidos del módulo de la transmisión	net

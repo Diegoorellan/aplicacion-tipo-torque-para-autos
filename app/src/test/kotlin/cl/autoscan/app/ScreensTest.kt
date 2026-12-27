@@ -1,0 +1,77 @@
+package cl.autoscan.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.core.content.res.ResourcesCompat
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import cl.autoscan.core.*
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+
+@RunWith(AndroidJUnit4::class)
+class ScreensTest {
+    @get:Rule val ui = createComposeRule()
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private var sim: SimulatedCar? = null
+    private val e by lazy { Engine(ctx) { _, t, _ -> if (t is Target.Wifi) throw ObdException("El adaptador WiFi no respondió.") else SimulatedCar(latencyMs = 3).also { sim = it }.let { s -> if (t is Target.Bt) object : ObdTransport by s { override val isDemo = false } else s } } }
+
+    @After fun end() { e.disconnect(); File(ctx.filesDir, "garaje.json").delete() }
+    private fun until(what: String, ms: Long = 15000, f: () -> Boolean) { val end = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > end) fail("No ocurrió: $what (link=${e.link.value})"); Thread.sleep(20) } }
+    private fun on(t: Target = Target.Demo) { e.connect(t); until("conexión") { e.link.value is Link.On && e.values.value[0x0C] != null } }
+    private fun shot(n: String) { ui.onRoot().captureRoboImage("build/shots/$n.png") }
+
+    @Test fun emptyDash() { ui.setContent { Root(e) }; ui.onNodeWithText("Conectar el auto").assertExists(); shot("01-vacio") }
+    @Test fun dash() { on(); Thread.sleep(9000); e.startTrip(); ui.setContent { Root(e) }; until("mosaicos") { e.values.value[Pids.VOLT] != null && e.values.value[0x2F] != null }; ui.onNodeWithText("DEMO: datos simulados").assertExists(); shot("02-tablero") }
+    @Test @Config(qualifiers = "w892dp-h412dp-land-xxhdpi") fun dashLand() { on(); Thread.sleep(7000); ui.setContent { Root(e) }; shot("03-tablero-horizontal") }
+    @Test @Config(qualifiers = "w892dp-h412dp-land-xxhdpi") fun hudLand() { on(); ui.setContent { Root(e, Screen.Hud) }; shot("22-parabrisas-horizontal") }
+    @Test fun diagAndClear() {
+        on(); runBlocking { e.scan() }; ui.setContent { Root(e, Screen.Diag) }
+        ui.onNodeWithText("2 fallas confirmadas").assertExists(); shot("04-diagnostico")
+        ui.onNodeWithText("Falla de encendido en el cilindro 1").performClick(); ui.onNodeWithText("Causas probables").assertExists(); shot("05-detalle")
+        runBlocking {
+            assertTrue(e.clearCodes() is ClearResult.Blocked); assertEquals(2, e.diag.value!!.report.confirmed!!.size)
+            sim!!.engineOn = false
+            assertEquals(ClearResult.Ok, e.clearCodes()); assertEquals(0, e.diag.value!!.report.confirmed!!.size)
+        }
+        until("historial") { e.car.value!!.scans.size == 4 }
+        assertTrue(e.car.value!!.scans.any { it.action == "Copia antes de borrar" && it.codes.contains("P0301") && it.frame.contains("RPM") })
+        assertTrue("el demo no toca el garaje real", e.garage.value.cars.isEmpty())
+    }
+    @Test fun carSheet() {
+        val m = Vpic.parse(javaClass.getResource("/vpic.json")!!.readText())
+        e.addCar(); e.editCar { it.copy(vin = "3N1AB7AP8HY250000", km = 84200, plate = "AB CD 12").withSpecs(m).copy(maintenance = listOf(Maintenance("1", "Cambio de aceite y filtro", 10000, 12, 73900, System.currentTimeMillis()))) }
+        until("auto") { e.car.value?.make == "Nissan" }
+        ui.setContent { Root(e, Screen.Car) }; ui.onNodeWithText("Peso en vacío").assertExists(); shot("06-ficha")
+        ui.onNodeWithText("Mantención").performClick(); ui.onNodeWithText("Vencida").assertExists(); shot("07-mantencion")
+    }
+    @Test fun realCarIsSavedByVin() { on(Target.Bt("00:11:22:33:44:55", "OBDII")); until("vin") { e.garage.value.current?.vin == "1HGCM82633A004352" }; runBlocking { e.readEcu() }; assertEquals("Gasolina", e.garage.value.current!!.ecu["Combustible informado"]); assertEquals(1, GarageStore(ctx.filesDir).load().cars.size) }
+    @Test fun failure() { e.connect(Target.Wifi("192.168.0.10", 35000)); until("falla") { e.link.value is Link.Failed }; ui.setContent { Root(e, Screen.Connect) }; ui.onNodeWithText("No se pudo conectar").assertExists(); shot("08-conexion") }
+    @Test fun reconnects() { on(); sim!!.broken = true; until("reintento") { e.link.value is Link.Retrying }; assertTrue(e.values.value.isEmpty()); until("vuelve") { e.link.value is Link.On } }
+    @Test fun otherScreens() {
+        on(); e.startTrip(); Thread.sleep(3500); e.stopTrip(); assertEquals(1, e.trips.value.size); assertTrue(e.trips.value[0].demo); assertTrue(e.trips.value[0].file.readLines().size >= 3)
+        var n by androidx.compose.runtime.mutableIntStateOf(0)
+        val l = listOf(Screen.Trips to "09-viajes", Screen.More to "10-mas", Screen.Hud to "11-parabrisas", Screen.Accel to "12-aceleracion", Screen.Tiles to "13-mediciones", Screen.Chart(0x0C) to "14-grafico", Screen.Themes to "15-temas", Screen.Alerts to "16-alertas", Screen.Console to "17-consola", Screen.About to "18-acerca", Screen.Codes to "19-codigos", Screen.EditCar to "20-editar")
+        ui.setContent { androidx.compose.runtime.key(n) { Root(e, l[n].first) } }
+        l.forEachIndexed { i, x -> n = i; ui.waitForIdle(); if (x.first is Screen.Chart) Thread.sleep(700); shot(x.second) }
+        e.set { it.copy(theme = "dia") }; n = 0; ui.waitForIdle(); shot("21-dia")
+    }
+    @Test fun pdf() {
+        on(); val d = runBlocking { e.scan() }; val pages = mutableListOf<Bitmap>()
+        Report(e.car.value, d, ResourcesCompat.getFont(ctx, R.font.saira)!!).draw { Bitmap.createBitmap(1190, 1684, Bitmap.Config.ARGB_8888).also { pages += it; it.eraseColor(Color.WHITE) }.let { Canvas(it).apply { scale(2f, 2f) } } }
+        pages.forEachIndexed { i, b -> File("build/shots").mkdirs(); File("build/shots/pdf-${i + 1}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        assertTrue(pages.isNotEmpty())
+    }
+}

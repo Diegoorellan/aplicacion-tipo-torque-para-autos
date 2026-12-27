@@ -1,0 +1,40 @@
+mis	ALTA	Encendido	Bujías gastadas; Bobina de encendido defectuosa; Inyector sucio o dañado; Fuga de vacío; Baja compresión	Cambia de lugar la bobina o bujía del cilindro indicado: si la falla se mueve con ella, esa es la pieza.
+mix	MEDIA	Mezcla aire/combustible	Fuga de vacío; Sensor MAF sucio; Baja presión de combustible; Inyectores sucios; Fuga en el escape antes de la sonda	Busca mangueras de vacío sueltas o rotas y revisa los ajustes de combustible en vivo.
+air	MEDIA	Medición de aire	Sensor sucio o defectuoso; Filtro de aire tapado; Fuga entre el filtro y el motor; Cableado o conector	Revisa el filtro, los ductos y el conector del sensor.
+temp	MEDIA	Temperatura	Sensor defectuoso; Cableado o conector; Bajo nivel de refrigerante	Con el motor frío, compara la temperatura en vivo con la ambiental: deberían parecerse.
+hot	ALTA	Refrigeración	Bajo nivel de refrigerante; Termostato trabado; Ventilador o bomba de agua defectuosos; Radiador tapado	Detén el motor y espera a que enfríe antes de abrir el sistema. Luego revisa el nivel.
+cool	BAJA	Refrigeración	Termostato abierto o defectuoso; Sensor de temperatura; Bajo nivel de refrigerante	Observa en vivo si el motor llega a su temperatura normal en unos 10-15 minutos.
+fan	MEDIA	Refrigeración	Relé o fusible del ventilador; Motor del ventilador; Cableado	Revisa el fusible y si el ventilador funciona al encender el aire acondicionado.
+thr	ALTA	Acelerador electrónico	Cuerpo de aceleración sucio; Sensor de posición; Pedal del acelerador; Cableado o conector	Revisa el conector y la limpieza del cuerpo de aceleración. El auto puede limitar la potencia.
+o2	BAJA	Sondas de oxígeno	Sonda envejecida; Fuga en el escape; Cableado dañado por calor	Mira el voltaje o lambda de la sonda en vivo con el motor caliente.
+o2h	BAJA	Sondas de oxígeno	Calefactor de la sonda quemado; Fusible; Cableado o conector	Revisa el fusible y mide la resistencia del calefactor.
+fuel	ALTA	Combustible	Bomba o filtro de combustible; Regulador de presión; Sensor de presión; Cableado	Mide la presión de combustible antes de cambiar piezas.
+inj	ALTA	Inyección	Inyector defectuoso; Cableado o conector; Módulo de control	Revisa el conector y mide la resistencia del inyector.
+turbo	ALTA	Turbo o supercargador	Manguera de presión suelta; Válvula de control o wastegate; Sensor de presión; Turbo desgastado	Revisa las mangueras e intercooler por fugas.
+ign	ALTA	Encendido	Bobina defectuosa; Cableado o conector; Módulo de control	Intercambia la bobina con la de otro cilindro y mira si cambia el código.
+knock	MEDIA	Detonación	Combustible de octanaje insuficiente; Sensor de detonación; Cableado	Confirma el octanaje recomendado y revisa el conector del sensor.
+pos	ALTA	Sincronización del motor	Sensor de cigüeñal o árbol de levas; Cableado; Cadena o correa de distribución desfasada	Revisa el sensor y su conector. Si hay ruido o tirones, no sigas usando el motor.
+vvt	MEDIA	Distribución variable	Aceite bajo, sucio o de viscosidad incorrecta; Válvula de control obstruida; Cadena o actuador desgastado	Revisa primero el nivel y estado del aceite.
+egr	MEDIA	Recirculación de gases	Válvula EGR con carbón; Conductos tapados; Sensor de EGR; Cableado	Inspecciona y limpia la válvula EGR si está carbonizada.
+air2	BAJA	Aire secundario	Bomba de aire; Válvula o relé; Mangueras dañadas	Revisa el fusible y el relé de la bomba de aire.
+cat	MEDIA	Catalizador	Catalizador agotado; Fuga en el escape; Sonda de oxígeno; Fallas de encendido previas	Descarta fugas y fallas de encendido antes de cambiar el catalizador.
+evap	BAJA	Vapores de combustible	Tapa del estanque suelta; Válvula de purga o ventilación; Manguera agrietada	Aprieta la tapa del estanque y revisa su sello.
+lvl	BAJA	Combustible	Flotador o sensor de nivel; Cableado; Tablero	Compara el nivel en vivo con el del tablero.
+exh	MEDIA	Escape	Sensor de presión o temperatura; Conducto obstruido; Cableado	Revisa mangueras y conectores del sensor en el escape.
+dpf	MEDIA	Filtro de partículas	Filtro saturado; Muchos trayectos cortos; Sensor de presión diferencial; Inyectores	Consulta en el manual el procedimiento de regeneración antes de cambiar el filtro.
+nox	MEDIA	Control de NOx	Líquido de escape (AdBlue/DEF) bajo o de mala calidad; Sensor de NOx; Inyector de urea	Revisa el nivel y la calidad del líquido de escape.
+spd	MEDIA	Velocidad y ralentí	Sensor de velocidad; Cableado; Cuerpo de aceleración sucio	Compara la velocidad en vivo con la real.
+oil	ALTA	Lubricación	Bajo nivel de aceite; Sensor o interruptor de presión; Bomba de aceite	Detén el motor y revisa el nivel de aceite de inmediato.
+elec	MEDIA	Sistema eléctrico	Batería débil; Alternador; Bornes sulfatados o masa deficiente	Mide la batería: cerca de 12,6 V en reposo y unos 13,5-14,7 V con el motor encendido.
+ecu	ALTA	Módulo de control	Voltaje inestable; Falla interna del módulo; Programación incompleta	Revisa la batería, los fusibles y las masas antes de culpar al módulo.
+imm	ALTA	Inmovilizador	Llave no reconocida; Batería de la llave; Antena o módulo	Prueba con la otra llave original.
+brk	MEDIA	Interruptores y mandos	Interruptor defectuoso o desajustado; Fusible; Cableado	Comprueba si las luces de freno funcionan bien.
+ac	BAJA	Climatización	Baja carga de refrigerante; Sensor de presión; Relé del compresor	Revisa el relé y la carga del sistema.
+trans	ALTA	Transmisión	Nivel o estado del aceite de transmisión; Solenoide; Desgaste interno; Cableado	Revisa el nivel y estado del aceite de transmisión según el manual.
+sol	MEDIA	Transmisión	Solenoide defectuoso; Aceite sucio; Cuerpo de válvulas; Cableado	Revisa el aceite y los conectores de la transmisión.
+hyb	ALTA	Sistema híbrido o eléctrico	Módulo de batería; Inversor; Aislamiento o cableado de alto voltaje	Alto voltaje: no lo intervengas. Llévalo a un taller certificado.
+abs	ALTA	Frenos y estabilidad	Sensor de rueda sucio o dañado; Cableado; Módulo ABS	Revisa el sensor y su cable en la rueda indicada.
+glow	MEDIA	Precalentamiento diésel	Bujía de precalentamiento quemada; Relé o fusible; Cableado	Mide la resistencia de cada bujía de precalentamiento.
+rev	ALTA	Motor	Reducción a una marcha demasiado baja; Falla del acelerador; Problema de transmisión	Revisa el nivel de aceite y si hay ruidos nuevos antes de volver a exigir el motor.
+run	MEDIA	Admisión variable	Mariposas de admisión con carbón o rotas; Actuador; Mangueras de vacío	Revisa el movimiento del actuador y las mangueras de vacío del múltiple.
+net	MEDIA	Red de comunicación	Batería baja; Fusible del módulo; Cableado de la red; Módulo sin alimentación	Carga la batería, borra el código y mira si vuelve.
