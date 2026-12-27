@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
 sealed interface Screen {
     data object Dash : Screen; data object Diag : Screen; data object Car : Screen; data object Trips : Screen; data object More : Screen
     data object Connect : Screen; data object Hud : Screen; data object Tiles : Screen; data object Codes : Screen; data object EditCar : Screen; data object Catalog : Screen; data object Accel : Screen
-    data object Themes : Screen; data object Alerts : Screen; data object Console : Screen; data object About : Screen; data class Chart(val id: Int) : Screen
+    data object Themes : Screen; data object Alerts : Screen; data object Console : Screen; data object About : Screen; data object Tests : Screen; data object Compare : Screen; data object Adapter : Screen; data object Graphs : Screen; data class Session(val trip: Trip) : Screen; data class Chart(val id: Int) : Screen
 }
 
 @Composable fun Root(e: Engine, start: Screen = Screen.Dash) {
@@ -49,7 +49,7 @@ sealed interface Screen {
     AutoTheme(s.theme) {
         val now = stack.last()
         if (now == Screen.Hud) { Hud(e, back); return@AutoTheme }
-        val tabs = listOf(Triple(Screen.Dash, Ic.gauge, "Tablero"), Triple(Screen.Diag, Ic.engine, "Diagnóstico"), Triple(Screen.Car, Ic.car, "Auto"), Triple(Screen.Trips, Ic.route, "Viajes"), Triple(Screen.More, Ic.more, "Más"))
+        val tabs = listOf(Triple(Screen.Dash, Ic.gauge, "Tablero"), Triple(Screen.Diag, Ic.engine, "Diagnóstico"), Triple(Screen.Car, Ic.car, "Auto"), Triple(Screen.Trips, Ic.route, "Sesiones"), Triple(Screen.More, Ic.more, "Más"))
         Scaffold(snackbarHost = { SnackbarHost(snack) }, contentWindowInsets = WindowInsets.safeDrawing, bottomBar = {
             if (tabs.any { it.first == now }) NavigationBar(containerColor = LocalLook.current.panel) { tabs.forEach { (x, i, t) -> NavigationBarItem(now == x, { stack = if (x == Screen.Dash) listOf(x) else listOf(Screen.Dash, x) }, { Icon(i, null) }, label = { Text(t, maxLines = 1, softWrap = false) },
                 colors = NavigationBarItemDefaults.colors(selectedIconColor = LocalLook.current.needle, selectedTextColor = LocalLook.current.ink, indicatorColor = LocalLook.current.high, unselectedIconColor = LocalLook.current.soft, unselectedTextColor = LocalLook.current.soft)) } }
@@ -58,7 +58,7 @@ sealed interface Screen {
                 Text(a.text, Modifier.fillMaxWidth().background(LocalLook.current.bad).clickable(onClickLabel = "Cerrar alerta") { e.alert.value = null }.padding(20.dp, 14.dp), color = LocalLook.current.bg, style = MaterialTheme.typography.titleMedium) }
             when (now) {
                 Screen.Dash -> Dash(e, go); Screen.Diag -> DiagScreen(e, go, say); Screen.Car -> CarScreen(e, go, say); Screen.Trips -> TripsScreen(e, go); Screen.More -> MoreScreen(e, go)
-                Screen.Connect -> Connect(e, back); Screen.Tiles -> TilePicker(e, back); Screen.Codes -> Codes(e, back); Screen.EditCar -> EditCar(e, back, say); Screen.Catalog -> CatalogScreen(e, back, say); Screen.Accel -> Accel(e, back)
+                Screen.Connect -> Connect(e, back); Screen.Tiles -> TilePicker(e, false, back); Screen.Graphs -> TilePicker(e, true, back); Screen.Tests -> TestsScreen(e, back, say); Screen.Compare -> CompareScreen(e, back, say); Screen.Adapter -> AdapterScreen(e, back, say); is Screen.Session -> SessionScreen(now.trip, back); Screen.Codes -> Codes(e, back); Screen.EditCar -> EditCar(e, back, say); Screen.Catalog -> CatalogScreen(e, back, say); Screen.Accel -> Accel(e, back)
                 Screen.Themes -> Themes(e, back); Screen.Alerts -> Alerts(e, back); Screen.Console -> Console(e, back); Screen.About -> About(back); is Screen.Chart -> Chart(e, now.id, back); Screen.Hud -> {}
             } } }
     }

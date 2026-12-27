@@ -12,7 +12,10 @@ data class Maintenance(val id: String, val name: String, val everyKm: Int, val e
         return maxOf(a, b, 0.0)
     }
 }
-data class ScanRecord(val date: Long, val codes: List<String>, val action: String, val frame: String, val demo: Boolean)
+data class ScanRecord(val date: Long, val codes: List<String>, val action: String, val frame: String, val demo: Boolean, val modules: Map<String, List<String>> = emptyMap()) {
+    val systems get() = modules.ifEmpty { mapOf(ENGINE to codes) }
+    companion object { const val ENGINE = "Motor y emisiones" }
+}
 data class Car(
     val id: String, val name: String = "", val vin: String = "", val plate: String = "", val make: String = "", val model: String = "", val year: String = "", val engine: String = "",
     val displacementL: Double = 0.0, val diesel: Boolean = false, val massKg: Int = 1400, val km: Int = 0, val color: String = "", val tires: String = "", val oil: String = "",
@@ -54,7 +57,7 @@ class GarageStore(private val dir: File) {
         JSONObject().put("id", c.id).put("name", c.name).put("vin", c.vin).put("plate", c.plate).put("make", c.make).put("model", c.model).put("year", c.year).put("engine", c.engine)
             .put("disp", c.displacementL).put("diesel", c.diesel).put("mass", c.massKg).put("km", c.km).put("color", c.color).put("tires", c.tires).put("oil", c.oil).put("notes", c.notes).put("photo", c.photo)
             .put("specs", JSONObject(c.specs)).put("ecu", JSONObject(c.ecu))
-            .put("scans", JSONArray(c.scans.map { JSONObject().put("d", it.date).put("c", JSONArray(it.codes)).put("a", it.action).put("f", it.frame).put("demo", it.demo) }))
+            .put("scans", JSONArray(c.scans.map { JSONObject().put("d", it.date).put("c", JSONArray(it.codes)).put("a", it.action).put("f", it.frame).put("demo", it.demo).put("m", JSONObject(it.modules.mapValues { x -> JSONArray(x.value) })) }))
             .put("maint", JSONArray(c.maintenance.map { JSONObject().put("id", it.id).put("n", it.name).put("km", it.everyKm).put("mo", it.everyMonths).put("lk", it.lastKm).put("ld", it.lastDate) }))
     }))
 
@@ -64,7 +67,8 @@ class GarageStore(private val dir: File) {
         Car(c.getString("id"), c.optString("name"), c.optString("vin"), c.optString("plate"), c.optString("make"), c.optString("model"), c.optString("year"), c.optString("engine"),
             c.optDouble("disp", 0.0), c.optBoolean("diesel"), c.optInt("mass", 1400), c.optInt("km"), c.optString("color"), c.optString("tires"), c.optString("oil"), c.optString("notes"), c.optString("photo"),
             c.getJSONObject("specs").strs(), c.getJSONObject("ecu").strs(),
-            c.getJSONArray("scans").objs { s -> ScanRecord(s.getLong("d"), s.getJSONArray("c").let { a -> (0 until a.length()).map { a.getString(it) } }, s.optString("a"), s.optString("f"), s.optBoolean("demo")) },
+            c.getJSONArray("scans").objs { s -> ScanRecord(s.getLong("d"), s.getJSONArray("c").let { a -> (0 until a.length()).map { a.getString(it) } }, s.optString("a"), s.optString("f"), s.optBoolean("demo"),
+                s.optJSONObject("m")?.let { m -> m.keys().asSequence().associateWith { k -> m.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } } } }.orEmpty()) },
             c.getJSONArray("maint").objs { m -> Maintenance(m.getString("id"), m.getString("n"), m.getInt("km"), m.getInt("mo"), m.getInt("lk"), m.getLong("ld")) })
     }, o.optString("actual"))
 }

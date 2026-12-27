@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cl.autoscan.core.*
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.Assert.*
@@ -50,6 +51,31 @@ class ScreensTest {
         assertTrue(e.car.value!!.scans.any { it.action == "Copia antes de borrar" && it.codes.contains("P0301") && it.frame.contains("RPM") })
         assertTrue("el demo no toca el garaje real", e.garage.value.cars.isEmpty())
     }
+    @Test fun fullScanAndCompare() {
+        on(); ui.setContent { Root(e, Screen.Diag) }; shot("30-diag-inicio")
+        val blocked = runBlocking { e.fullScan() }; assertTrue(blocked.modules!!.modules.isEmpty()); ui.waitForIdle(); shot("31-motor-encendido")
+        sim!!.engineOn = false; val d = runBlocking { e.fullScan() }; assertEquals(5, d.modules!!.modules.size); assertEquals(6, d.tests!!.size); assertNull(e.step.value)
+        ui.waitForIdle(); ui.onNodeWithText("6 fallas en 3 sistemas").assertExists(); ui.onNodeWithText("Frenos ABS / estabilidad").performScrollTo().performClick(); ui.onNodeWithText("C0035-13").assertExists(); shot("32-escaneo-completo")
+        val again = d.copy(at = d.at); runBlocking { e.clearCodes() }; runBlocking { e.fullScan() }
+        until("lecturas siguen") { e.link.value is Link.On && e.values.value[0x0C] != null }
+        val s = e.car.value!!.scans; assertEquals(listOf("P0301", "P0420", "P0171"), again.report.all); val c = Comparison(s.last { it.action == "Escaneo completo" }.systems, s.first().systems)
+        assertEquals(setOf("P0301", "P0171"), c.gone.map { it.second }.toSet()); assertTrue("Airbag (probable)" !in s.first().systems)
+    }
+    @Test fun workshopScreens() {
+        on(); sim!!.engineOn = false; runBlocking { e.fullScan(); e.clearCodes(); e.fullScan(); e.checkAdapter(); e.readTests() }; assertTrue("[VIN oculto]" in e.log.text())
+        e.editCar { it.copy(scans = listOf(it.scans.first(), it.scans.last { x -> x.action == "Escaneo completo" })) }; until("dos escaneos") { e.car.value!!.scans.size == 2 }
+        var n by androidx.compose.runtime.mutableIntStateOf(0); val l = listOf(Screen.Tests to "33-autopruebas", Screen.Compare to "34-comparar", Screen.Adapter to "35-adaptador", Screen.Graphs to "36-elegir")
+        ui.setContent { androidx.compose.runtime.key(n) { Root(e, l[n].first) } }; l.forEachIndexed { i, x -> n = i; ui.waitForIdle(); shot(x.second) }
+    }
+    @Test fun stopFullScan() { on(); sim!!.engineOn = false; val j = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { e.fullScan() }; until("en marcha") { e.step.value != null }; e.stopScan(); until("detenido") { j.isCompleted }; assertTrue(e.diag.value!!.modules!!.stopped); until("sigue") { e.values.value[0x0C] != null } }
+    @Test fun graphs() { e.set { it.copy(view = 1) }; on(); Thread.sleep(9000); ui.setContent { Root(e) }; ui.onNodeWithText("Pausar").assertExists(); shot("37-graficos"); e.set { it.copy(view = 2) }; ui.waitForIdle(); shot("38-reloj"); e.set { it.copy(view = 0) } }
+    @Test fun session() {
+        val r = TripRecorder(File(ctx.filesDir, "x"), "Auto", true, listOf(0x0C, 0x0D, 0x05, 0x0B)); repeat(3) { r.row(mapOf(0x0C to 800.0, 0x0D to 0.0)) }; r.close(); val f = File(ctx.filesDir, "x").listFiles()!!.first { it.name.endsWith(".csv") }
+        assertEquals(listOf(800f, 800f, 800f), TripRecorder.column(f, 0x0C)); assertTrue(TripRecorder.column(f, 0x2F).isEmpty()); assertEquals(2, TripRecorder.lanes(f).size)
+        val head = f.readLines()[0]; f.writeText(head + "\n" + (0..5000).joinToString("\n") { "$it.0,${if (it == 2500) 6500 else 800 + it % 7},${it % 90},${60 + it / 200},${30 + it % 40}" })
+        val l = TripRecorder.lanes(f); assertTrue("no esconde el pico", l[0].points.any { it.second == 6500f } && l[0].points.size < 1500); assertTrue("línea continua", l[2].points.zipWithNext().all { (p, q) -> q.first - p.first <= l[2].gap })
+        ui.setContent { Root(e, Screen.Session(Trip(f, System.currentTimeMillis(), "Auto de demostración", true, 1.0, 5000.0, 1.0, 1.0, 1.0, null, null))) }; ui.waitUntil(10000) { ui.onAllNodesWithText("83:20").fetchSemanticsNodes().isNotEmpty() }; shot("39-sesion")
+    }
     @Test fun carSheet() {
         val m = Vpic.parse(javaClass.getResource("/vpic.json")!!.readText())
         e.addCar(); e.editCar { it.copy(vin = "3N1AB7AP8HY250000", km = 84200, plate = "AB CD 12").withSpecs(m).copy(maintenance = listOf(Maintenance("1", "Cambio de aceite y filtro", 10000, 12, 73900, System.currentTimeMillis()))) }
@@ -86,9 +112,12 @@ class ScreensTest {
         e.set { it.copy(theme = "dia") }; n = 0; ui.waitForIdle(); shot("21-dia")
     }
     @Test fun pdf() {
-        on(); val d = runBlocking { e.scan() }; val pages = mutableListOf<Bitmap>()
+        on(); sim!!.engineOn = false; val d = runBlocking { e.fullScan() }; val pages = mutableListOf<Bitmap>()
         Report(e.car.value, d, ResourcesCompat.getFont(ctx, R.font.saira)!!).draw { Bitmap.createBitmap(1190, 1684, Bitmap.Config.ARGB_8888).also { pages += it; it.eraseColor(Color.WHITE) }.let { Canvas(it).apply { scale(2f, 2f) } } }
         pages.forEachIndexed { i, b -> File("build/shots").mkdirs(); File("build/shots/pdf-${i + 1}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        assertTrue(pages.isNotEmpty())
+        assertTrue(pages.isNotEmpty()); pages.clear()
+        val now = System.currentTimeMillis(); val a = ScanRecord(now - 86400000, listOf("P0301", "P0420"), "Escaneo completo", "", true, mapOf("Motor y emisiones" to listOf("P0301", "P0420"), "Frenos ABS / estabilidad" to listOf("C0035-13"))); val b = ScanRecord(now, listOf("P0420"), "Escaneo completo", "", true, mapOf("Motor y emisiones" to listOf("P0420", "P0171")))
+        Report(e.car.value, null, ResourcesCompat.getFont(ctx, R.font.saira)!!, a to b).draw { Bitmap.createBitmap(1190, 1684, Bitmap.Config.ARGB_8888).also { pages += it; it.eraseColor(Color.WHITE) }.let { Canvas(it).apply { scale(2f, 2f) } } }
+        assertEquals(1, pages.size); File("build/shots/pdf-comparacion.png").outputStream().use { pages[0].compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

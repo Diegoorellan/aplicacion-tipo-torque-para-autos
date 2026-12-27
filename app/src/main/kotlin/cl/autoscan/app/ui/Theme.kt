@@ -19,15 +19,15 @@ import cl.autoscan.app.R
 
 class Look(val id: String, val name: String, val bg: Color, val panel: Color, val high: Color, val ink: Color, val soft: Color, val line: Color, val needle: Color, val onNeedle: Color, val ok: Color, val warn: Color, val bad: Color, val light: Boolean = false)
 
+/** Un solo tono neutro. El color queda reservado para avisar: verde, ámbar y rojo. */
 private fun dark(id: String, name: String, bg: Long, panel: Long, high: Long, ink: Long, soft: Long, line: Long, needle: Long) =
-    Look(id, name, Color(bg), Color(panel), Color(high), Color(ink), Color(soft), Color(line), Color(needle), Color(bg), Color(0xFF86D3AE), Color(0xFFF2C75C), Color(0xFFFF7A6B))
+    Look(id, name, Color(bg), Color(panel), Color(high), Color(ink), Color(soft), Color(line), Color(needle), Color(bg), Color(0xFF7FCBA4), Color(0xFFF0C050), Color(0xFFFF7468))
 
 val LOOKS = listOf(
-    dark("petroleo", "Petróleo", 0xFF0E1F26, 0xFF162D36, 0xFF21404B, 0xFFF3EAD7, 0xFFA3B7BC, 0xFF35535E, 0xFFFF9A3D),
-    dark("carmin", "Carmín", 0xFF220E16, 0xFF331622, 0xFF4B2232, 0xFFFBEBE6, 0xFFCDA5AA, 0xFF653545, 0xFFFF5C5C),
-    dark("glaciar", "Glaciar", 0xFF101A3A, 0xFF19264F, 0xFF26376B, 0xFFEFF5FF, 0xFFA9B8DE, 0xFF3A4D87, 0xFF6FE0F2),
-    dark("oro", "Oro", 0xFF000000, 0xFF17140D, 0xFF2A2416, 0xFFF7EFDC, 0xFFB9AC8E, 0xFF483E27, 0xFFE3C27A),
-    Look("dia", "Día", Color(0xFFDDE6E8), Color(0xFFF4F8F8), Color(0xFFCBD9DC), Color(0xFF10262E), Color(0xFF48616A), Color(0xFFABBFC4), Color(0xFFC2410C), Color.White, Color(0xFF17704A), Color(0xFF805600), Color(0xFFB3261E), true),
+    dark("grafito", "Grafito", 0xFF1A1E22, 0xFF23292E, 0xFF323A41, 0xFFEDF1F3, 0xFFA7B1B9, 0xFF3C454D, 0xFFCFD8DE),
+    Look("dia", "Día", Color(0xFFE6EAEC), Color(0xFFF8FAFA), Color(0xFFD2D9DD), Color(0xFF14191D), Color(0xFF4B5761), Color(0xFFB9C3C9), Color(0xFF26323B), Color.White, Color(0xFF17704A), Color(0xFF805600), Color(0xFFB3261E), true),
+    dark("noche", "Noche", 0xFF000000, 0xFF121416, 0xFF24282B, 0xFFE3E6E8, 0xFF969FA6, 0xFF2D3236, 0xFFC4CCD1),
+    dark("petroleo", "Petróleo", 0xFF0E1F26, 0xFF162D36, 0xFF21404B, 0xFFEAF1F1, 0xFFA3B7BC, 0xFF35535E, 0xFFBFD5D9),
 )
 val LocalLook = staticCompositionLocalOf { LOOKS[0] }
 
@@ -44,8 +44,8 @@ fun digits(size: Int, w: Int = 500) = TextStyle(fontFamily = Digits, fontWeight 
     val cs = (if (k.light) lightColorScheme() else darkColorScheme()).copy(primary = k.needle, onPrimary = k.onNeedle, background = k.bg, onBackground = k.ink, surface = k.bg, onSurface = k.ink, surfaceVariant = k.panel, onSurfaceVariant = k.soft,
         surfaceContainer = k.panel, surfaceContainerHigh = k.panel, surfaceContainerHighest = k.high, surfaceContainerLow = k.panel, secondaryContainer = k.high, onSecondaryContainer = k.ink, outline = k.line, outlineVariant = k.line, error = k.bad, onError = k.bg)
     fun t(s: Int, w: Int, lh: Int) = TextStyle(fontFamily = Body, fontWeight = FontWeight(w), fontSize = s.sp, lineHeight = lh.sp)
-    val ty = Typography(headlineLarge = t(30, 600, 34), headlineMedium = t(25, 600, 30), headlineSmall = t(21, 600, 26), titleLarge = t(20, 600, 25), titleMedium = t(17, 600, 22), titleSmall = t(15, 600, 20),
-        bodyLarge = t(16, 400, 23), bodyMedium = t(15, 400, 21), bodySmall = t(13, 400, 18), labelLarge = t(15, 600, 20), labelMedium = t(13, 500, 17), labelSmall = t(12, 500, 15))
+    val ty = Typography(headlineLarge = t(26, 600, 31), headlineMedium = t(21, 600, 26), headlineSmall = t(19, 600, 24), titleLarge = t(17, 600, 22), titleMedium = t(16, 600, 21), titleSmall = t(14, 600, 19),
+        bodyLarge = t(16, 400, 23), bodyMedium = t(14, 400, 19), bodySmall = t(13, 400, 18), labelLarge = t(15, 600, 20), labelMedium = t(13, 500, 17), labelSmall = t(12, 500, 15))
     CompositionLocalProvider(LocalLook provides k) { MaterialTheme(cs, typography = ty) { Surface(color = k.bg, contentColor = k.ink, content = content) } }
 }
 

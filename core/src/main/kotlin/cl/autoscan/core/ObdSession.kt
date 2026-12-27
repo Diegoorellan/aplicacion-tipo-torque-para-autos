@@ -21,8 +21,13 @@ sealed class ClearResult {
     class Failed(val why: String) : ClearResult()
 }
 
+class AdapterCheck(val id: String, val checks: List<Pair<String, Boolean>>, val msPerRead: Int, val fullScan: Boolean, val longReplies: Boolean) {
+    val rate get() = if (msPerRead <= 0) 0 else 1000 / msPerRead
+}
+
 /** Conversación con el ELM327. No es segura entre hilos: quien la usa debe serializar las llamadas. */
-class ObdSession(private val t: ObdTransport) {
+class ObdSession(transport: ObdTransport, val log: TechLog = TechLog()) {
+    private val t: ObdTransport = LogTransport(transport, log)
     var adapter = "ELM327"; private set
     var protocol = 0; private set
     var headers = HeaderMode.NONE; private set
@@ -147,6 +152,93 @@ class ObdSession(private val t: ObdTransport) {
             mode9(0x0A).map(::text).filter { it.isNotEmpty() }, protocolName, adapter, std, fuel, supported.size, if (0xA6 in supported) read(0xA6) else null)
     }
     private fun raw1(pid: Int) = obd("01%02X".format(pid)).forMode(1).firstOrNull { it.bytes.size > 2 && it.bytes[1] == pid }?.bytes?.get(2)
+
+    // --- Autopruebas del motor ---
+    /** null = el auto no usa CAN o no informa autopruebas. */
+    fun selfTests(): List<SelfTest>? {
+        if (can != true) return null
+        val ids = mutableSetOf<Int>()
+        for (base in listOf(0x00, 0x20, 0x40, 0x60, 0x80, 0xA0)) {
+            if (base != 0 && base !in ids) break
+            for (p in obd("06%02X".format(base), 4000).forMode(6)) if (p.bytes.size >= 6 && p.bytes[1] == base) ids += Pids.supportedFrom(base, p.bytes.copyOfRange(2, 6))
+        }
+        val l = ids.filter { it % 32 != 0 }.sorted().flatMap { m -> obd("06%02X".format(m), 4000).forMode(6).filter { it.bytes.size > 1 && it.bytes[1] == m }.flatMap { SelfTests.parse(it.bytes) } }
+        return l.ifEmpty { null }
+    }
+
+    // --- Escaneo de módulos ---
+    private fun tryAt(c: String) = try { t.send(c, 2000).contains("OK") } catch (e: ObdTimeout) { false }
+    private fun target(m: Module): Boolean = tryAt("ATSH%03X".format(m.tx)) && tryAt("ATCRA%03X".format(m.rx))
+    /** Sin esto el adaptador no pide el resto de una respuesta larga a un módulo que no es el motor. */
+    private fun flow(m: Module): Boolean = tryAt("ATFCSH%03X".format(m.tx)) && tryAt("ATFCSD300000") && tryAt("ATFCSM1")
+    private fun restore() {
+        tryAt("ATFCSM0"); tryAt("ATSH7DF"); tryAt("ATAR")
+        val ok = runCatching { obd("0100", 5000).forMode(1).isNotEmpty() }.getOrDefault(false)
+        if (!ok) connect()
+    }
+    private class Answer(val ok: IntArray?, val nrc: Int?, val incomplete: Boolean) { val any get() = ok != null || nrc != null }
+    private fun ask(m: Module, cmd: String): Answer {
+        fun once(): Answer {
+            val r = try { ElmParser.parse(t.send(cmd, 6000), cmd, headers) } catch (e: ObdTimeout) { return Answer(null, null, true) }
+            val sid = cmd.take(2).toInt(16); val p = r.payloads.filter { it.ecu == null || it.ecu == "%03X".format(m.rx) }.map { it.bytes }
+            return Answer(p.firstOrNull { it.isNotEmpty() && it[0] == sid + 0x40 }, p.lastOrNull { it.size >= 3 && it[0] == 0x7F && it[1] == sid }?.get(2), r.incomplete)
+        }
+        val a = once(); return if (a.ok == null && a.nrc == 0x78) { Thread.sleep(300); once() } else a
+    }
+
+    private fun readModule(m: Module, kwp: Boolean, long: Boolean): ModuleResult? {
+        if (!ask(m, "3E00").any && !(kwp && ask(m, "1081").any)) return null
+        var nrc: Int? = null; var cut = false; var special: String? = null
+        fun read(kwpOnly: Boolean): List<ModuleCode>? {
+            for (c in if (kwpOnly) listOf("1800FF00", "17FF00") else listOf("19020D", "1800FF00", "17FF00")) {
+                val a = ask(m, c)
+                a.ok?.let { b -> (if (b[0] == 0x59) ModuleCodes.uds(b) else ModuleCodes.kwp(b))?.let { return it }; cut = true }
+                if (a.ok == null && a.incomplete) cut = true
+                if (a.nrc != null && (nrc == null || a.nrc !in setOf(0x11, 0x12))) nrc = a.nrc
+            }
+            return null
+        }
+        var l = read(false)
+        // Algunos módulos solo responden en sesión de diagnóstico. No escribe nada y se cierra al terminar.
+        if (l == null && !cut) for (s in listOf("1003") + if (kwp) listOf("10C0") else emptyList()) if (ask(m, s).ok != null) { special = s; l = read(s == "10C0"); if (l != null) break }
+        if (special != null) ask(m, if (special == "1003") "1001" else "1081")
+        return when { l != null -> ModuleResult(m, if (l.isEmpty()) ModuleState.CLEAN else ModuleState.CODES, l)
+            cut -> ModuleResult(m, ModuleState.INCOMPLETE, emptyList(), if (long) "La respuesta llegó cortada. Vuelve a escanear." else "Tiene datos, pero este adaptador no recibe respuestas largas de este módulo.")
+            else -> ModuleResult(m, ModuleState.REFUSED, emptyList(), nrc?.let(Failures::refusal) ?: "Respondió, pero no entregó sus fallas") }
+    }
+
+    /** Lee las fallas de todos los módulos que respondan. No borra ni escribe. Exige auto detenido y motor apagado. */
+    fun scanModules(make: String, stop: () -> Boolean = { false }, progress: (Int, Int, String) -> Unit = { _, _, _ -> }): FullScan {
+        val (list, known) = ModuleMap.forMake(make)
+        fun none(why: String) = FullScan(emptyList(), 0, known, false, why)
+        if (protocol != 6 && protocol != 8) return none(if (protocol == 0) "El adaptador no informó qué protocolo usa el auto, así que solo se leyó el motor." else "Este auto usa $protocolName. El escaneo de módulos funciona con CAN de 11 bits, así que solo se leyó el motor.")
+        val rpm = read(0x0C); val v = if (0x0D in supported) read(0x0D) else 0.0
+        if (rpm == null || v == null) return none("No se pudo confirmar que el motor esté apagado, así que solo se leyó el motor.")
+        if (rpm > 0 || v > 0) return none("Para leer los demás módulos, detén el auto, apaga el motor y deja el contacto puesto.")
+        val out = mutableListOf<ModuleResult>(); var tried = 0; var halted = false; val kwp = ModuleMap.usesKwp(make)
+        try {
+            for ((i, m) in list.withIndex()) {
+                if (stop()) { halted = true; break }
+                progress(i, list.size, m.name)
+                if (!target(m)) return none("Tu adaptador no permite elegir el módulo, así que solo puede leer el motor.")
+                val long = flow(m); tried++
+                readModule(m, kwp, long)?.let { out += it }
+            }
+        } finally { restore() }
+        val note = if (out.isEmpty() && !halted) (if (ModuleMap.isPsa(make)) "Ningún otro módulo respondió. En muchos Peugeot y Citroën están en los pines 3 y 8 del conector, y este adaptador usa el 6 y el 14." else "Ningún otro módulo respondió a este adaptador.") else ""
+        return FullScan(out, tried, known, halted, note)
+    }
+
+    /** Mide qué acepta el adaptador y su velocidad real. */
+    fun checkAdapter(): AdapterCheck {
+        val m = Module("Motor", 0x7E0, 0x7E8); val eleven = protocol == 6 || protocol == 8
+        var sel = false; var fc = false
+        if (eleven) try { sel = target(m) && obd("0100", 4000).forMode(1).isNotEmpty(); fc = flow(m) } finally { restore() }
+        val t0 = System.nanoTime(); var n = 0
+        repeat(10) { if (runCatching { read(if (0x0C in supported) 0x0C else 0x0D) }.getOrNull() != null) n++ }
+        val ms = if (n == 0) 0 else ((System.nanoTime() - t0) / 1_000_000 / 10).toInt().coerceAtLeast(1)
+        return AdapterCheck(adapter, listOf("Identifica qué módulo responde" to (headers != HeaderMode.NONE), "Respuesta rápida" to fast, "Elige el módulo a consultar" to sel, "Recibe respuestas largas de otros módulos" to fc, "Voltaje de la batería" to (runCatching { voltage() }.getOrNull() != null)), ms, sel, fc)
+    }
 
     val protocolName get() = PROTOCOLS[protocol] ?: "No informado por el adaptador"
 

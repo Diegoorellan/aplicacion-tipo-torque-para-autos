@@ -13,6 +13,20 @@ interface ObdTransport : Closeable {
     @Throws(IOException::class) fun send(cmd: String, timeoutMs: Long): String
 }
 
+/** Últimos comandos y respuestas, para revisar un problema. Nunca guarda el VIN. */
+class TechLog(private val max: Int = 3000) {
+    private val lines = ArrayDeque<String>(); private val t0 = System.nanoTime()
+    @Synchronized fun add(cmd: String, reply: String) {
+        val private = cmd.startsWith("0902") || cmd.startsWith("22F190")
+        val r = if (private) "[VIN oculto]" else reply.replace('\r', ' ').replace('\n', ' ').trim().replace(Regex(" +"), " ")
+        lines += "%8d ms  %s -> %s".format((System.nanoTime() - t0) / 1_000_000, cmd, r); while (lines.size > max) lines.removeFirst()
+    }
+    @Synchronized fun text() = lines.joinToString("\n")
+}
+class LogTransport(private val t: ObdTransport, private val log: TechLog) : ObdTransport by t {
+    override fun send(cmd: String, timeoutMs: Long): String = try { t.send(cmd, timeoutMs).also { log.add(cmd, it) } } catch (e: IOException) { log.add(cmd, "ERROR ${e.message}"); throw e }
+}
+
 class StreamTransport(private val input: InputStream, private val output: OutputStream, private val onClose: () -> Unit) : ObdTransport {
     private var pending = false
 

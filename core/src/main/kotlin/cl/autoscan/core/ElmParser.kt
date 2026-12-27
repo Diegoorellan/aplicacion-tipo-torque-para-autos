@@ -41,6 +41,8 @@ object ElmParser {
         val out = mutableListOf<Payload>()
         if (headers == HeaderMode.NONE) {
             for (h in hex) if (h.length % 2 == 0) out += Payload(null, bytes(h)) else incomplete = true
+            // Se anunció una respuesta larga y no llegó ninguna trama: está cortada, no vacía.
+            if (declared > 0 && segments.isEmpty()) incomplete = true
             if (segments.isNotEmpty()) {
                 // Sin encabezados no se sabe de qué ECU viene cada trama: solo se acepta una secuencia única y ordenada.
                 val ordered = segments.withIndex().all { (i, s) -> s.first == i % 16 }

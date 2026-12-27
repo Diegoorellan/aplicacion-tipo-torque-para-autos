@@ -21,7 +21,8 @@ sealed interface Link {
     data class Retrying(val n: Int) : Link
     data class Failed(val why: String) : Link
 }
-data class Diag(val at: Long, val report: DtcReport, val ready: Readiness?, val frame: FreezeFrame?, val demo: Boolean)
+data class Diag(val at: Long, val report: DtcReport, val ready: Readiness?, val frame: FreezeFrame?, val demo: Boolean, val modules: FullScan? = null, val tests: List<SelfTest>? = null)
+data class Step(val i: Int, val n: Int, val name: String)
 data class Alert(val id: Long, val text: String)
 
 /** Estado único de la app. Vive en Application para que la conexión siga con la pantalla apagada. */
@@ -40,6 +41,12 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     private val demoCar = MutableStateFlow(Car("demo", name = "Auto de demostración", vin = "", km = 128430))
     val diag = MutableStateFlow<Diag?>(null)
     val alert = MutableStateFlow<Alert?>(null)
+    val step = MutableStateFlow<Step?>(null)
+    val tests = MutableStateFlow<List<SelfTest>?>(null)
+    val adapter = MutableStateFlow<AdapterCheck?>(null)
+    val rate = MutableStateFlow(0)
+    val log = TechLog()
+    @Volatile private var halt = false
     val trip = MutableStateFlow<TripRecorder?>(null)
     val trips = MutableStateFlow(TripRecorder.list(tripsDir))
     val accel = MutableStateFlow<Pair<AccelTimer.State, Double>?>(null)
@@ -54,7 +61,8 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     @Volatile private var session: ObdSession? = null
     @Volatile private var transport: ObdTransport? = null
     @Volatile private var opening: Closeable? = null
-    private val history = HashMap<Int, ArrayDeque<Float>>()
+    private val history = HashMap<Int, ArrayDeque<Pair<Float, Float>>>()
+    private val born = System.nanoTime()
     private var monitor = AlertMonitor()
     private var lock: PowerManager.WakeLock? = null
     private val isDemo get() = (link.value as? Link.On)?.demo == true
@@ -85,10 +93,10 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
             try {
                 val tr = open(ctx, t) { opening = it; }
                 transport = tr
-                val s = ObdSession(tr)
+                val s = ObdSession(tr, log)
                 s.connect { m -> if (!ever) link.value = Link.Connecting(m) }
                 currentCoroutineContext().ensureActive()
-                session = s; supported.value = s.supported; monitor = AlertMonitor(); diag.value = null
+                session = s; supported.value = s.supported; monitor = AlertMonitor(); if (!ever) { diag.value = null; tests.value = null; adapter.value = null }
                 link.value = Link.On(tr.isDemo, s.limitedAdapter); if (!ever) LinkService.start(ctx); ever = true; tries = 0
                 val id = mutex.withLock { runCatching { s.vin() }.getOrNull() }
                 if (id != null) assignVin(id)
@@ -106,46 +114,63 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     }
 
     private suspend fun poll(s: ObdSession) {
-        var turn = 0; var timeouts = 0; var lastRow = 0L
+        var turn = 0; var timeouts = 0; var lastRow = 0L; var reads = 0; var since = System.nanoTime()
         val raw = HashMap<Int, Double>()
         while (true) {
             currentCoroutineContext().ensureActive()
             val racing = timer != null
             val fast = if (racing) listOf(0x0D) else listOf(0x0C, 0x0D).filter { it in s.supported }
-            val base = watched + setOf(0x05, Pids.VOLT, 0x10, 0x0B, 0x0F, 0x5E, 0x62, 0x63) + if (trip.value != null) TripRecorder.COLS else emptyList()
+            val base = watched + setOf(0x05, Pids.VOLT, 0x10, 0x0B, 0x0F, 0x5E, 0x62, 0x63) + trip.value?.cols.orEmpty()
             val slow = if (racing) emptyList() else base.filter { it == Pids.VOLT || it in s.supported && it !in fast }.sorted()
             val batch = fast + if (slow.isEmpty()) emptyList() else List(minOf(2, slow.size)) { slow[turn++ % slow.size] }
             if (batch.isEmpty()) delay(200)
             for (id in batch) {
                 val v = try { mutex.withLock { runInterruptible { s.read(id) } }.also { timeouts = 0 } }
                 catch (e: ObdTimeout) { if (++timeouts >= 4) throw ObdException("El adaptador dejó de responder."); null }
-                if (v == null) raw.remove(id) else { raw[id] = v; if (id == 0x0D) tick(v) }
+                if (v == null) raw.remove(id) else { raw[id] = v; reads++; if (id == 0x0D) tick(v) }
             }
             val all = raw + Estimates.derived(raw, car.value)
-            synchronized(history) { for ((k, v) in all) if (k in batch || k >= Pids.LPH) history.getOrPut(k) { ArrayDeque() }.apply { addLast(v.toFloat()); if (size > 240) removeFirst() } }
+            val t = now()
+            synchronized(history) { for ((k, v) in all) if (k in batch || k >= Pids.LPH) history.getOrPut(k) { ArrayDeque() }.apply { addLast(t to v.toFloat()); while (size > 1500 || first().first < t - 120) removeFirst() } }
             values.value = all
             if (settings.value.alerts) monitor.check(all, settings.value.limits).takeIf { it.isNotEmpty() }?.joinToString("\n")?.let { alert.value = Alert(System.nanoTime(), it); Notify.alert(ctx, it) }
             val now = System.nanoTime()
+            if (now - since > 2_000_000_000L) { rate.value = (reads * 1e9 / (now - since)).toInt(); reads = 0; since = now }
             if (now - lastRow > 1_000_000_000L) { lastRow = now; trip.value?.let { r -> synchronized(r) { runCatching { r.row(all) } } } }
         }
     }
-    fun history(id: Int): List<Float> = synchronized(history) { history[id]?.toList().orEmpty() }
+    /** Segundos desde que se abrió la app: eje de tiempo común de los gráficos. */
+    fun now() = ((System.nanoTime() - born) / 1e9).toFloat()
+    fun samples(id: Int): List<Pair<Float, Float>> = synchronized(history) { history[id]?.toList().orEmpty() }
+    fun history(id: Int): List<Float> = samples(id).map { it.second }
 
     private suspend fun <T> withSession(f: (ObdSession) -> T): T = withContext(io) { mutex.withLock { f(session ?: throw ObdException("Conecta el adaptador primero.")) } }
 
     // --- Diagnóstico ---
     private fun scanNow(s: ObdSession): Diag = Diag(System.currentTimeMillis(), s.readDtcs(), runCatching { s.readiness() }.getOrNull(), runCatching { s.freezeFrame() }.getOrNull(), s.isDemo)
-    private fun record(d: Diag, action: String) = editCar { it.copy(scans = (listOf(ScanRecord(d.at, d.report.all, action, frameText(d.frame), d.demo)) + it.scans).take(200)) }
+    private fun record(d: Diag, action: String) = editCar { it.copy(scans = (listOf(ScanRecord(d.at, d.report.all, if (d.report.incomplete) INCOMPLETE else action, frameText(d.frame), d.demo, systems(d))) + it.scans).take(200)) }
     fun frameText(f: FreezeFrame?) = f?.let { "${it.code}: " + it.values.joinToString(", ") { (p, v) -> "${p.short} ${fmt(v, p.decimals)} ${p.unit}" } }.orEmpty()
 
-    suspend fun scan(): Diag = withSession(::scanNow).also { diag.value = it; if (it.report.confirmed != null) record(it, "Lectura") }
+    /** Solo los módulos que se leyeron bien: los demás no se pueden comparar. */
+    private fun systems(d: Diag) = mapOf(ScanRecord.ENGINE to d.report.all) + d.modules?.modules.orEmpty().filter { it.state == ModuleState.CLEAN || it.state == ModuleState.CODES }.associate { m -> m.module.label to m.codes.map { it.full } }
+
+    fun stopScan() { halt = true }
+    suspend fun fullScan(): Diag { halt = false
+        val make = if (isDemo) "Nissan" else car.value?.make.orEmpty()
+        return try { withSession { s -> val d = scanNow(s); val m = s.scanModules(make, { halt }) { i, n, name -> step.value = Step(i, n, name) }; step.value = null; d.copy(modules = m, tests = if (halt) null else s.selfTests()) } } finally { step.value = null }
+            .also { diag.value = it; it.tests?.let { t -> tests.value = t }; if (it.report.confirmed != null) record(it, if (it.modules!!.tried > 0) "Escaneo completo" else "Lectura del motor") }
+    }
+    suspend fun readTests() { tests.value = withSession { it.selfTests() } }
+    suspend fun checkAdapter() { adapter.value = withSession { it.checkAdapter() } }
+
+    suspend fun scan(): Diag = withSession(::scanNow).also { diag.value = it; if (it.report.confirmed != null) record(it, "Lectura del motor") }
 
     suspend fun clearCodes(): ClearResult = withSession { s ->
         val before = scanNow(s)
         if (before.report.confirmed == null) return@withSession ClearResult.Failed("No se pudieron leer los códigos para guardar la copia, así que no se borró nada.")
         record(before, "Copia antes de borrar")
         val r = s.clearDtcs()
-        if (r is ClearResult.Ok) { Thread.sleep(600); val after = scanNow(s); diag.value = after; record(after, "Después de borrar") }
+        if (r is ClearResult.Ok) { Thread.sleep(600); val after = scanNow(s); diag.value = after; tests.value = null; record(after, "Después de borrar") }
         r
     }
     suspend fun console(c: String) = withSession { it.console(c) }
@@ -155,6 +180,8 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
             if (e.names.isNotEmpty()) put("Módulos", e.names.joinToString(", ")); if (e.calIds.isNotEmpty()) put("Calibración (CALID)", e.calIds.joinToString("\n")); if (e.cvns.isNotEmpty()) put("Verificación (CVN)", e.cvns.joinToString("\n"))
             put("Sensores disponibles", e.supported.toString()); e.odometerKm?.let { put("Odómetro informado", "${fmt(it, 0)} km") } }) }
     }
+
+    companion object { const val INCOMPLETE = "Lectura incompleta" }
 
     // --- Garaje ---
     fun editCar(f: (Car) -> Car) {
@@ -190,7 +217,7 @@ class Engine(private val ctx: Context, private val open: (Context, Target, (Clos
     // --- Viajes y rendimiento ---
     fun startTrip() {
         if (link.value !is Link.On || trip.value != null) return
-        trip.value = TripRecorder(tripsDir, car.value?.title ?: "Mi auto", isDemo)
+        trip.value = TripRecorder(tripsDir, car.value?.title ?: "Mi auto", isDemo, (TripRecorder.COLS + settings.value.tiles + settings.value.graph).distinct().filter { Pids[it] != null && (it >= Pids.VOLT || it in supported.value) })
         lock = ctx.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "autoscan:viaje").apply { acquire(12 * 3600_000L) }
     }
     fun stopTrip() {

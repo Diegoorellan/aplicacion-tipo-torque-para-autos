@@ -46,7 +46,7 @@ private fun savePhoto(c: Context, u: Uri): String {
             if (g.cars.isNotEmpty()) DropdownMenuItem({ Text("Eliminar este auto", color = k.bad) }, { menu = false; del = true }) } } }) {
         if (c == null) { Text("Agrega tu primer auto", style = MaterialTheme.typography.titleLarge); Soft("Al conectar el adaptador, la app lee el VIN y lo crea sola. También puedes hacerlo a mano."); Main("Agregar auto", Modifier.fillMaxWidth(), Ic.plus) { e.addCar(); go(Screen.EditCar) }; return@Page }
         val img = remember(c.photo) { if (c.photo.isBlank()) null else BitmapFactory.decodeFile(c.photo)?.asImageBitmap() }
-        val pm = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClickLabel = "Elegir foto") { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+        val pm = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Elegir foto") { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
         if (img != null) Image(img, "Foto de ${c.title}", pm.height(210.dp), contentScale = ContentScale.Crop)
         else Row(pm.background(k.panel).padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.car, null, Modifier.size(44.dp), tint = k.needle); Spacer(Modifier.width(14.dp)); Text("Agregar una foto del auto", style = MaterialTheme.typography.labelLarge) }
         Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(c.title, style = MaterialTheme.typography.headlineLarge); val sub = listOf(c.plate, c.engine, if (c.km > 0) "${fmt(c.km.toDouble(), 0)} km" else "").filter { it.isNotBlank() }; if (sub.isNotEmpty()) Soft(sub.joinToString(", ")) }
@@ -75,7 +75,7 @@ private fun savePhoto(c: Context, u: Uri): String {
                 if (c.ecu.isEmpty()) { if (l !is Link.On) Soft("Conecta el auto para hacer la lectura.") } else Panel { c.ecu.forEach { (a, b) -> Kv(a, b) } } }
             2 -> { if (c.scans.isEmpty()) Soft("Aquí quedará cada escaneo y la copia previa a cada borrado.")
                 c.scans.forEach { r -> Panel { Text(r.action, style = MaterialTheme.typography.titleMedium); Soft(date(r.date) + if (r.demo) ", demo" else ""); Spacer(Modifier.height(6.dp))
-                    if (r.codes.isEmpty()) Text("Sin códigos", color = k.ok) else r.codes.forEach { Text("$it  ${DtcCatalog.info(it).title}", style = MaterialTheme.typography.bodyMedium) }; if (r.frame.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(r.frame, style = MaterialTheme.typography.bodySmall, color = k.soft) } } } }
+                    if (r.modules.size > 1) Soft("${r.modules.size} sistemas leídos"); if (r.systems.values.all { it.isEmpty() }) Text("Sin códigos", color = k.soft) else r.systems.forEach { (n, l) -> if (l.isNotEmpty() && r.modules.size > 1) Text(n, style = MaterialTheme.typography.titleSmall); l.forEach { Text("$it  ${DtcCatalog.info(it.substringBefore('-')).title}", style = MaterialTheme.typography.bodyMedium) } }; if (r.frame.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(r.frame, style = MaterialTheme.typography.bodySmall, color = k.soft) } } } }
             else -> MaintTab(e, c, say)
         }
     }

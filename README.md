@@ -10,4 +10,4 @@ Compilar: SDK de Android 37.1 y `./gradlew test :app:assembleRelease`. Capturas 
 
 `autoscan.jks` y `keystore.properties` firman la app y no van en git. Sin ellos no se pueden publicar actualizaciones sobre la versión instalada: guárdalos.
 
-Único comando que cambia algo en el auto: borrar códigos (modo 04), con motor apagado confirmado.
+El escaneo de módulos (ABS, airbag, carrocería) solo lee. Único comando que cambia algo en el auto: borrar códigos (modo 04), con motor apagado confirmado.
